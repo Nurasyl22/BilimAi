@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <title>BilimAI — Прогресс</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-intro">
+          <div>
+            <h1 data-i18n="nav.progress">Прогресс</h1>
+            <p data-i18n="topbar.progress.sub">Нәтижелерің мен статистика</p>
+          </div>
+          <button class="btn btn-danger" type="button" id="clearHistory">
+            <span data-i18n="progress.history.clear">Тарихты тазалау</span>
+          </button>
+        </div>
+
+        <section class="progress-grid" aria-label="Статистика">
+          <article class="card stat-card" style="padding:17px 18px">
+            <strong class="stat-value" id="progressPoints">0</strong>
+            <span class="stat-label" data-i18n="progress.stat.points">Жалпы ұпай</span>
+          </article>
+          <article class="card stat-card" style="padding:17px 18px">
+            <strong class="stat-value" id="progressTests">0</strong>
+            <span class="stat-label" data-i18n="progress.stat.tests">Тест саны</span>
+          </article>
+          <article class="card stat-card" style="padding:17px 18px">
+            <strong class="stat-value" id="progressAverage">0%</strong>
+            <span class="stat-label" data-i18n="progress.stat.average">Орташа нәтиже</span>
+          </article>
+          <article class="card stat-card" style="padding:17px 18px">
+            <strong class="stat-value" id="progressStreak">0</strong>
+            <span class="stat-label" data-i18n="progress.stat.streak">Күн қатарынан</span>
+          </article>
+        </section>
+
+        <section class="card" aria-labelledby="historyTitle">
+          <div class="card-title">
+            <h2 id="historyTitle" data-i18n="progress.history.title">Тест тарихы</h2>
+            <span class="badge" id="historyCount">0</span>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+      </main>
+
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/progress.js"></script>
+</body>
+</html>

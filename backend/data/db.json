@@ -1,0 +1,298 @@
+{
+  "users": [
+    {
+      "id": "d4f743f4-cb5b-4ecd-b8f3-a774eb2c260a",
+      "name": "Айгүл Сейтқали",
+      "email": "cdp+mwl08qbp@bilimai.kz",
+      "passwordHash": "scrypt$7d5864016d04595ae8e325288e1dd6a0$5946da45129ef1f30587c31d94d0f4a5b4db98921166d74a5d93fb575111d767c4dbb7ed16302119c786fc7f2edcc429299a84e5aebd892525d53f75b4de058d",
+      "grade": "10-сынып",
+      "school": "№12 мектеп",
+      "city": "Алматы",
+      "bio": "Мен физика мен математиканы жақсы көремін.",
+      "language": "ru",
+      "avatarColor": "violet",
+      "role": "student",
+      "createdAt": "2026-11-17T18:07:22.093Z",
+      "lastLoginAt": "2026-11-17T18:07:22.093Z",
+      "updatedAt": "2026-11-17T18:07:40.762Z"
+    },
+    {
+      "id": "0a094a5f-9498-4f35-a7fb-e99236e5890d",
+      "name": "Nurasyl.10",
+      "email": "ddrimboy@gmail.com",
+      "passwordHash": "scrypt$11c2f308774fb11f55fc3d18d71f11a3$832290ea54dcb60929f281a9c5baf2ce4d54f2228e34bcc75e39d9249042d578208c69fefa3f960f6e4d3ad6aa27b26a7052308bef03e73d24d3e98de143343b",
+      "grade": "9 ә",
+      "school": "акшукр лицей",
+      "city": "aktau",
+      "bio": "",
+      "language": "kk",
+      "avatarColor": "violet",
+      "role": "student",
+      "createdAt": "2026-11-17T18:08:01.993Z",
+      "lastLoginAt": "2026-11-17T19:03:13.127Z"
+    },
+    {
+      "id": "f7f00add-c82f-4c14-a4fa-45b462ffcea8",
+      "name": "Nurasy1.10",
+      "email": "shot+mwl0cpij@bilimai.kz",
+      "passwordHash": "scrypt$bb19907cb61a1b3d6fdef06e6c2ac838$2be2f6c22820f823ca76f59c2a8a074a99775af50e590ca882939a031333647356ab0e132a142f466f5d528520332a427cbe335f3b3952f0c6e96b3b15fe8521",
+      "grade": "9-сынып",
+      "school": "акшукр лицей",
+      "city": "aktau",
+      "bio": "",
+      "language": "kk",
+      "avatarColor": "green",
+      "role": "student",
+      "createdAt": "2026-11-17T18:10:27.632Z",
+      "lastLoginAt": "2026-11-17T18:10:27.632Z"
+    },
+    {
+      "id": "0f1675e1-816c-4e52-aa91-241c161b2faf",
+      "name": "Сынақ Пайдаланушы",
+      "email": "layout+mwl1y4tc@bilimai.kz",
+      "passwordHash": "scrypt$3963f70a522ddeb5ad107e0566d8cce4$8963fa9deeb49bac2881f1a34e4c2cabe9fa23cae69517c1fec5704a9a1b83b0c0dc31108bd554ba601b78263d804940321b94a2783761ac6c40b99eedd79c77",
+      "grade": "9-сынып",
+      "school": "№5 мектеп",
+      "city": "Шымкент",
+      "bio": "",
+      "language": "kk",
+      "avatarColor": "orange",
+      "role": "student",
+      "createdAt": "2026-11-17T18:55:06.841Z",
+      "lastLoginAt": "2026-11-17T18:55:06.841Z"
+    },
+    {
+      "id": "1826cca3-463b-499f-859d-640bee29cac9",
+      "name": "Айгүл Сейтқали",
+      "email": "cdp+mwl20tz7@bilimai.kz",
+      "passwordHash": "scrypt$359e67496c7acfcfdc8d28aa3bcbfcc6$96de15d4800de797c2ef8ca3c7d889e10a805ecb75fa9596ee512eb620a26da65624f9decd9961598fbbe93cd8ab0f02c866f0dc3d6e8681e1215eb4758ff5fd",
+      "grade": "10-сынып",
+      "school": "№12 мектеп",
+      "city": "Алматы",
+      "bio": "Мен физика мен математиканы жақсы көремін.",
+      "language": "ru",
+      "avatarColor": "violet",
+      "role": "student",
+      "createdAt": "2026-11-17T18:57:12.763Z",
+      "lastLoginAt": "2026-11-17T18:57:12.763Z",
+      "updatedAt": "2026-11-17T18:57:31.305Z"
+    },
+    {
+      "id": "c4768432-8b96-4994-9de2-9770358c94b9",
+      "name": "Айгүл Сейтқали",
+      "email": "cdp+mwl25u1l@bilimai.kz",
+      "passwordHash": "scrypt$2bfd441c4d14c046eaae6b9f64a1175c$68f579e1074f92c7d66b48018e033ccdcb023bb09ab2c423489881772c7fb36f308426774328b6621231ed43848423999d3692d2da9690f15c3ebbba280ed75b",
+      "grade": "10-сынып",
+      "school": "№12 мектеп",
+      "city": "Алматы",
+      "bio": "Мен физика мен математиканы жақсы көремін.",
+      "language": "ru",
+      "avatarColor": "violet",
+      "role": "student",
+      "createdAt": "2026-11-17T19:01:06.151Z",
+      "lastLoginAt": "2026-11-17T19:01:06.151Z",
+      "updatedAt": "2026-11-17T19:01:24.794Z"
+    }
+  ],
+  "sessions": {
+    "4106eb7bda8d8321e42a5c6727c2cee7a3d3b60b2a7c7fe5972bca20278babc0": {
+      "userId": "f7f00add-c82f-4c14-a4fa-45b462ffcea8",
+      "createdAt": "2026-11-17T18:10:27.635Z",
+      "expiresAt": "2027-05-16T18:10:27.635Z"
+    },
+    "1f21a80f19327f01ba19fb4e8508ef57c361df1e8154e99cbd1b15338c9454d4": {
+      "userId": "0f1675e1-816c-4e52-aa91-241c161b2faf",
+      "createdAt": "2026-11-17T18:55:06.845Z",
+      "expiresAt": "2027-05-16T18:55:06.845Z"
+    },
+    "ef5b9d06cf55616ce50899bee342e510948d79d863d30295027204a20545fcfe": {
+      "userId": "0a094a5f-9498-4f35-a7fb-e99236e5890d",
+      "createdAt": "2026-11-17T19:03:13.131Z",
+      "expiresAt": "2027-05-16T19:03:13.131Z"
+    }
+  },
+  "progress": {
+    "d4f743f4-cb5b-4ecd-b8f3-a774eb2c260a": {
+      "points": 120,
+      "quizzes": [
+        {
+          "id": "a246a1dc-3a82-4633-a851-50e317eeba73",
+          "score": 0,
+          "total": 5,
+          "percent": 0,
+          "date": "2026-11-17T18:07:29.124Z"
+        },
+        {
+          "id": "a78f463c-c194-4784-af38-70793399c3b2",
+          "score": 3,
+          "total": 5,
+          "percent": 60,
+          "date": "2026-11-17T18:07:22.128Z"
+        },
+        {
+          "id": "bbe8fc4b-51e2-47d3-a251-88649eaeb872",
+          "score": 4,
+          "total": 5,
+          "percent": 80,
+          "date": "2026-11-17T18:07:22.120Z"
+        },
+        {
+          "id": "7b4159ad-7cf1-48f3-b9c1-613fa0f43d92",
+          "score": 5,
+          "total": 5,
+          "percent": 100,
+          "date": "2026-11-17T18:07:22.112Z"
+        }
+      ],
+      "streak": 1,
+      "notesCreated": 2,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-17T18:07:31.901Z"
+    },
+    "0a094a5f-9498-4f35-a7fb-e99236e5890d": {
+      "points": 0,
+      "quizzes": [],
+      "streak": 0,
+      "notesCreated": 0,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-17T18:08:01.993Z"
+    },
+    "f7f00add-c82f-4c14-a4fa-45b462ffcea8": {
+      "points": 120,
+      "quizzes": [
+        {
+          "id": "32ac0cfa-aa1a-45f5-9126-64f7a0e7fb16",
+          "score": 3,
+          "total": 5,
+          "percent": 60,
+          "date": "2026-11-17T18:10:27.657Z"
+        },
+        {
+          "id": "c4a234dc-9a3c-4222-95bc-1e5d672cbfe9",
+          "score": 4,
+          "total": 5,
+          "percent": 80,
+          "date": "2026-11-17T18:10:27.650Z"
+        },
+        {
+          "id": "197f46d4-3257-4433-86db-22d159a67c9a",
+          "score": 5,
+          "total": 5,
+          "percent": 100,
+          "date": "2026-11-17T18:10:27.643Z"
+        }
+      ],
+      "streak": 1,
+      "notesCreated": 1,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-17T18:10:27.662Z"
+    },
+    "0f1675e1-816c-4e52-aa91-241c161b2faf": {
+      "points": 90,
+      "quizzes": [
+        {
+          "id": "bf20e758-97bb-4d59-b4cc-8e87e14b909c",
+          "score": 5,
+          "total": 5,
+          "percent": 100,
+          "date": "2026-11-17T18:55:06.859Z"
+        },
+        {
+          "id": "05653392-c664-4e19-b1a9-5f7361b35487",
+          "score": 4,
+          "total": 5,
+          "percent": 80,
+          "date": "2026-11-17T18:55:06.852Z"
+        }
+      ],
+      "streak": 1,
+      "notesCreated": 0,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-17T18:55:06.859Z"
+    },
+    "1826cca3-463b-499f-859d-640bee29cac9": {
+      "points": 120,
+      "quizzes": [
+        {
+          "id": "7ecb3237-d979-4fee-8563-147d6e127e7e",
+          "score": 0,
+          "total": 5,
+          "percent": 0,
+          "date": "2026-11-17T18:57:19.746Z"
+        },
+        {
+          "id": "19f73b61-c93d-41fd-8e34-1952322f6d06",
+          "score": 3,
+          "total": 5,
+          "percent": 60,
+          "date": "2026-11-17T18:57:12.787Z"
+        },
+        {
+          "id": "bd61429e-2371-445a-b2a7-8cacf75d18ed",
+          "score": 4,
+          "total": 5,
+          "percent": 80,
+          "date": "2026-11-17T18:57:12.781Z"
+        },
+        {
+          "id": "22d9f9eb-4313-4114-9a7b-28c2d9880e21",
+          "score": 5,
+          "total": 5,
+          "percent": 100,
+          "date": "2026-11-17T18:57:12.776Z"
+        }
+      ],
+      "streak": 1,
+      "notesCreated": 2,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-17T18:57:22.503Z"
+    },
+    "c4768432-8b96-4994-9de2-9770358c94b9": {
+      "points": 120,
+      "quizzes": [
+        {
+          "id": "5d8a9492-7d02-4947-b3de-3aa72ee6af3f",
+          "score": 0,
+          "total": 5,
+          "percent": 0,
+          "date": "2026-11-17T19:01:13.190Z"
+        },
+        {
+          "id": "6df72515-8356-4faa-a49e-e1238341d31b",
+          "score": 3,
+          "total": 5,
+          "percent": 60,
+          "date": "2026-11-17T19:01:06.201Z"
+        },
+        {
+          "id": "1492f238-52bb-4109-aaca-a4d0e163b95c",
+          "score": 4,
+          "total": 5,
+          "percent": 80,
+          "date": "2026-11-17T19:01:06.195Z"
+        },
+        {
+          "id": "ffa1ae56-168b-4f68-b324-a32374eb394e",
+          "score": 5,
+          "total": 5,
+          "percent": 100,
+          "date": "2026-11-17T19:01:06.188Z"
+        }
+      ],
+      "streak": 1,
+      "notesCreated": 2,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-17T19:01:15.989Z"
+    }
+  },
+  "meta": {
+    "createdAt": "2026-11-17T18:06:55.034Z",
+    "version": 1
+  }
+}

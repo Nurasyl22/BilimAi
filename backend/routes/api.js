@@ -1,0 +1,280 @@
+'use strict';
+
+/**
+ * All /api routes in one router.
+ *
+ *  POST   /api/auth/register    create account + session
+ *  POST   /api/auth/login       create session
+ *  POST   /api/auth/logout      destroy session
+ *  GET    /api/auth/session     who am I? (used by the auth guard)
+ *  GET    /api/profile          profile + progress
+ *  PATCH  /api/profile          update profile fields
+ *  POST   /api/profile/password change password
+ *  GET    /api/progress         quiz history + stats
+ *  POST   /api/progress         save a quiz result
+ *  DELETE /api/progress         clear quiz history
+ */
+
+const crypto = require('crypto');
+const { loadDb, saveDb } = require('../lib/store');
+const {
+  SESSION_COOKIE,
+  REMEMBER_TTL_MS,
+  SESSION_TTL_MS,
+  hashPassword,
+  verifyPassword,
+  createSession,
+  getSession,
+  destroySession,
+  parseCookies,
+  serializeCookie
+} = require('../lib/auth');
+const {
+  sendJson,
+  sendError,
+  readBody,
+  normalizeEmail,
+  validateRegistration,
+  baseProgress,
+  publicUser
+} = require('../lib/utils');
+
+const AVATAR_COLORS = ['blue', 'violet', 'green', 'orange'];
+const NOT_SIGNED_IN = 'Алдымен аккаунтыңа кір.';
+
+function getProgress(db, userId) {
+  if (!db.progress[userId]) {
+    db.progress[userId] = baseProgress();
+    saveDb();
+  }
+  return db.progress[userId];
+}
+
+function sessionCookie(token, ttl) {
+  return serializeCookie(SESSION_COOKIE, token, { maxAge: ttl, expires: Date.now() + ttl });
+}
+
+function clearCookie() {
+  return serializeCookie(SESSION_COOKIE, '', { maxAge: 0, expires: 0 });
+}
+
+function currentToken(req) {
+  return parseCookies(req.headers.cookie || '')[SESSION_COOKIE] || '';
+}
+
+async function handleApi(req, res, url) {
+  const pathname = url.pathname;
+  const method = req.method || 'GET';
+  const db = loadDb();
+
+  /* ------------------------------------------------ auth: register */
+  if (pathname === '/api/auth/register' && method === 'POST') {
+    const body = await readBody(req);
+    const { errors, name, email, password } = validateRegistration(body);
+    if (errors.length) return sendError(res, 400, errors[0], { errors });
+
+    if (db.users.some((u) => u.email === email)) {
+      return sendError(res, 409, 'Бұл email тіркелген. Кіру бетінен кіріп көр.');
+    }
+
+    const user = {
+      id: crypto.randomUUID(),
+      name,
+      email,
+      passwordHash: hashPassword(password),
+      grade: String(body.grade || '').trim().slice(0, 40),
+      school: String(body.school || '').trim().slice(0, 80),
+      city: String(body.city || '').trim().slice(0, 60),
+      bio: '',
+      language: ['kk', 'ru', 'en'].includes(body.language) ? body.language : 'kk',
+      avatarColor: AVATAR_COLORS[db.users.length % AVATAR_COLORS.length],
+      role: 'student',
+      createdAt: new Date().toISOString(),
+      lastLoginAt: new Date().toISOString()
+    };
+
+    db.users.push(user);
+    db.progress[user.id] = baseProgress();
+    saveDb();
+
+    const { token, ttl } = createSession(user.id, true);
+    res.setHeader('Set-Cookie', sessionCookie(token, ttl));
+    return sendJson(res, 201, { ok: true, user: publicUser(user), progress: db.progress[user.id] });
+  }
+
+  /* --------------------------------------------------- auth: login */
+  if (pathname === '/api/auth/login' && method === 'POST') {
+    const body = await readBody(req);
+    const login = normalizeEmail(body.email);
+    const password = String(body.password || '');
+    const remember = Boolean(body.remember);
+
+    if (!login || !password) return sendError(res, 400, 'Email мен құпиясөзді толтыр.');
+
+    const user = db.users.find((u) => u.email === login || u.name.toLowerCase() === login);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return sendError(res, 401, 'Email немесе құпиясөз қате.');
+    }
+
+    user.lastLoginAt = new Date().toISOString();
+    if (!db.progress[user.id]) db.progress[user.id] = baseProgress();
+    saveDb();
+
+    const { token, ttl } = createSession(user.id, remember);
+    res.setHeader('Set-Cookie', sessionCookie(token, ttl));
+    return sendJson(res, 200, { ok: true, user: publicUser(user), progress: db.progress[user.id] });
+  }
+
+  /* -------------------------------------------------- auth: logout */
+  if (pathname === '/api/auth/logout' && method === 'POST') {
+    destroySession(currentToken(req));
+    res.setHeader('Set-Cookie', clearCookie());
+    return sendJson(res, 200, { ok: true });
+  }
+
+  /* ------------------------------------------------- auth: session */
+  if (pathname === '/api/auth/session' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendJson(res, 200, { ok: true, authenticated: false, user: null, progress: null });
+    const progress = getProgress(loadDb(), found.user.id);
+    return sendJson(res, 200, {
+      ok: true,
+      authenticated: true,
+      user: publicUser(found.user),
+      progress
+    });
+  }
+
+  /* ------------------------------------------------------- profile */
+  if (pathname === '/api/profile' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const progress = getProgress(loadDb(), found.user.id);
+    return sendJson(res, 200, { ok: true, user: publicUser(found.user), progress });
+  }
+
+  if (pathname === '/api/profile' && (method === 'PATCH' || method === 'PUT')) {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+
+    const errors = [];
+    const name = body.name !== undefined ? String(body.name).trim() : found.user.name;
+    if (name.length < 2) errors.push('Аты кемінде 2 таңба болуы керек.');
+    if (name.length > 60) errors.push('Аты тым ұзын (ең көбі 60 таңба).');
+
+    const grade = body.grade !== undefined ? String(body.grade).trim().slice(0, 40) : found.user.grade;
+    const school = body.school !== undefined ? String(body.school).trim().slice(0, 80) : found.user.school;
+    const city = body.city !== undefined ? String(body.city).trim().slice(0, 60) : found.user.city;
+    const bio = body.bio !== undefined ? String(body.bio).trim().slice(0, 300) : found.user.bio;
+    const language = ['kk', 'ru', 'en'].includes(body.language) ? body.language : found.user.language;
+    let avatarColor = found.user.avatarColor || 'blue';
+    if (body.avatarColor && AVATAR_COLORS.includes(body.avatarColor)) avatarColor = body.avatarColor;
+
+    if (errors.length) return sendError(res, 400, errors[0], { errors });
+
+    Object.assign(found.user, { name, grade, school, city, bio, language, avatarColor });
+    found.user.updatedAt = new Date().toISOString();
+    saveDb();
+
+    return sendJson(res, 200, { ok: true, user: publicUser(found.user) });
+  }
+
+  /* -------------------------------------------- profile: password */
+  if (pathname === '/api/profile/password' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+    const current = String(body.currentPassword || '');
+    const next = String(body.newPassword || '');
+
+    if (!verifyPassword(current, found.user.passwordHash)) {
+      return sendError(res, 400, 'Ағымдағы құпиясөз қате.');
+    }
+    if (next.length < 6) return sendError(res, 400, 'Жаңа құпиясөз кемінде 6 таңба болуы керек.');
+    if (next.length > 128) return sendError(res, 400, 'Жаңа құпиясөз тым ұзын.');
+
+    found.user.passwordHash = hashPassword(next);
+    found.user.updatedAt = new Date().toISOString();
+    saveDb();
+    return sendJson(res, 200, { ok: true });
+  }
+
+  /* ---------------------------------------------------- progress */
+  if (pathname === '/api/progress' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    return sendJson(res, 200, { ok: true, progress: getProgress(loadDb(), found.user.id) });
+  }
+
+  if (pathname === '/api/progress' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+
+    const score = Number(body.score);
+    const total = Number(body.total);
+    if (!Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0 || score > total) {
+      return sendError(res, 400, 'Тест нәтижесі дұрыс емес.');
+    }
+
+    const db2 = loadDb();
+    const progress = getProgress(db2, found.user.id);
+    const percent = Math.round((score / total) * 100);
+    const entry = {
+      id: crypto.randomUUID(),
+      score,
+      total,
+      percent,
+      date: new Date().toISOString()
+    };
+    progress.quizzes.unshift(entry);
+    progress.quizzes = progress.quizzes.slice(0, 50);
+    progress.points = progress.quizzes.reduce((sum, item) => sum + item.score * 10, 0);
+    progress.lastUpdatedAt = entry.date;
+
+    // streak: consecutive calendar days with at least one quiz
+    const days = new Set(progress.quizzes.map((item) => new Date(item.date).toISOString().slice(0, 10)));
+    let streak = 0;
+    const cursor = new Date();
+    for (;;) {
+      const key = cursor.toISOString().slice(0, 10);
+      if (!days.has(key)) break;
+      streak += 1;
+      cursor.setUTCDate(cursor.getUTCDate() - 1);
+    }
+    progress.streak = streak;
+
+    saveDb();
+    return sendJson(res, 201, { ok: true, progress, entry });
+  }
+
+  if (pathname === '/api/progress' && method === 'DELETE') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const db2 = loadDb();
+    const progress = getProgress(db2, found.user.id);
+    progress.quizzes = [];
+    progress.points = 0;
+    progress.streak = 0;
+    progress.lastUpdatedAt = new Date().toISOString();
+    saveDb();
+    return sendJson(res, 200, { ok: true, progress });
+  }
+
+  /* ------------------------------------------------ notes counter */
+  if (pathname === '/api/notes/created' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const db2 = loadDb();
+    const progress = getProgress(db2, found.user.id);
+    progress.notesCreated = (progress.notesCreated || 0) + 1;
+    progress.lastUpdatedAt = new Date().toISOString();
+    saveDb();
+    return sendJson(res, 200, { ok: true, progress });
+  }
+
+  return sendError(res, 404, 'API маршруты табылмады.');
+}
+
+module.exports = { handleApi, SESSION_TTL_MS, REMEMBER_TTL_MS };
