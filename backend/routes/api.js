@@ -51,11 +51,28 @@ function getProgress(db, userId) {
 }
 
 function sessionCookie(token, ttl) {
-  return serializeCookie(SESSION_COOKIE, token, { maxAge: ttl, expires: Date.now() + ttl });
+  return serializeCookie(SESSION_COOKIE, token, {
+    maxAge: ttl,
+    expires: Date.now() + ttl,
+    secure: isHttpsRequest()
+  });
 }
 
-function clearCookie() {
-  return serializeCookie(SESSION_COOKIE, '', { maxAge: 0, expires: 0 });
+function clearCookie(req) {
+  return serializeCookie(SESSION_COOKIE, '', { maxAge: 0, expires: 0, secure: isHttpsRequest(req) });
+}
+
+/**
+ * Behind Render's proxy the app sees plain HTTP, but the browser spoke HTTPS.
+ * x-forwarded-proto tells us which. Sharing the check keeps Set-Cookie and the
+ * clearing cookie consistent — otherwise a Secure cookie can never be removed
+ * over plain HTTP and the user stays "logged in" to a dead session.
+ */
+function isHttpsRequest(req) {
+  if (!req || !req.headers) return false;
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (proto) return proto === 'https';
+  return Boolean(req.socket && req.socket.encrypted);
 }
 
 function currentToken(req) {
@@ -65,6 +82,15 @@ function currentToken(req) {
 async function handleApi(req, res, url) {
   const pathname = url.pathname;
   const method = req.method || 'GET';
+
+  /* -------------------------------------------------------- health */
+  // Hosting platforms (Render, Railway, Docker) probe this to decide whether
+  // the deploy is live. It must answer before any storage work, so it stays a
+  // pure liveness check with no database access.
+  if (pathname === '/api/health' && method === 'GET') {
+    return sendJson(res, 200, { ok: true, status: 'healthy', uptime: process.uptime() });
+  }
+
   const db = loadDb();
 
   /* ------------------------------------------------ auth: register */

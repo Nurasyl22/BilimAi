@@ -1,0 +1,17 @@
+# Dependencies — Render runs `npm install` itself; committing node_modules
+# bloats the repo and ships binaries for the wrong platform.
+node_modules/
+npm-debug.log*
+
+# Local runtime data. Render's filesystem is ephemeral anyway, so a committed
+# db.json would only resurrect stale accounts (and their password hashes) on
+# every deploy. Seeded data belongs in code, live data belongs in a real DB.
+backend/data/db.json.tmp
+backend/data/*.tmp
+
+# Editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

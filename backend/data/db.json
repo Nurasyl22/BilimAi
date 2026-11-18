@@ -92,6 +92,51 @@
       "createdAt": "2026-11-17T19:01:06.151Z",
       "lastLoginAt": "2026-11-17T19:01:06.151Z",
       "updatedAt": "2026-11-17T19:01:24.794Z"
+    },
+    {
+      "id": "17af2cf2-d0ab-4d95-82dd-0cabddb5713a",
+      "name": "Render Test",
+      "email": "rendertest158969146@bilimai.kz",
+      "passwordHash": "scrypt$bcd7441bfef429a45d5a5f16f67cbff5$4560eb21950364bab8b9286de258ae868fdbe015365636e5faecd0f8d0b849d111d850f7edbefcb24ef0f4bdf2d8d7d412eea553d3fd9ab26cf188d1cc77cd4d",
+      "grade": "10",
+      "school": "",
+      "city": "",
+      "bio": "",
+      "language": "kk",
+      "avatarColor": "green",
+      "role": "student",
+      "createdAt": "2026-11-18T10:59:39.013Z",
+      "lastLoginAt": "2026-11-18T10:59:39.013Z"
+    },
+    {
+      "id": "10017cda-ef66-4c9a-a6b5-2243fe074ed4",
+      "name": "T2",
+      "email": "rendertest1331602924@bilimai.kz",
+      "passwordHash": "scrypt$f9a7287738fff78d6c03afee8cd5018f$8296337f3f0b097e3bf3a8c05cb1e624ad206d5a30ade4d7e33b822364c04c8ef833c0d0bfdeef05363b3e8f22e78207f05b5e4381d91614568031fe855f439c",
+      "grade": "",
+      "school": "",
+      "city": "",
+      "bio": "",
+      "language": "kk",
+      "avatarColor": "orange",
+      "role": "student",
+      "createdAt": "2026-11-18T11:00:04.078Z",
+      "lastLoginAt": "2026-11-18T11:00:04.078Z"
+    },
+    {
+      "id": "304693c3-9c71-459d-bc2e-537346d7022f",
+      "name": "Raw",
+      "email": "raw1794999638886@bilimai.kz",
+      "passwordHash": "scrypt$7334494626a99feb4208936c916c3b58$f207543b5448498734b9cf066119d2c7959de110f35a7c83e5b7549058eefaeb52f9a7eb6bc4fdae5a0d780e76abbeea0f930ba0e747b7383f1c43ab1e4fb571",
+      "grade": "",
+      "school": "",
+      "city": "",
+      "bio": "",
+      "language": "kk",
+      "avatarColor": "blue",
+      "role": "student",
+      "createdAt": "2026-11-18T11:00:39.014Z",
+      "lastLoginAt": "2026-11-18T11:00:39.014Z"
     }
   ],
   "sessions": {
@@ -109,6 +154,21 @@
       "userId": "0a094a5f-9498-4f35-a7fb-e99236e5890d",
       "createdAt": "2026-11-17T19:03:13.131Z",
       "expiresAt": "2027-05-16T19:03:13.131Z"
+    },
+    "32e53d85afb824ef189cb695467bbe184ccb389a53931b6b127aaa5afb24c0dc": {
+      "userId": "17af2cf2-d0ab-4d95-82dd-0cabddb5713a",
+      "createdAt": "2026-11-18T10:59:39.017Z",
+      "expiresAt": "2027-05-17T10:59:39.017Z"
+    },
+    "f59dc258f8cdd79b620dbc6729bfcd2228b365844035a84f53e80e1212f971f7": {
+      "userId": "10017cda-ef66-4c9a-a6b5-2243fe074ed4",
+      "createdAt": "2026-11-18T11:00:04.082Z",
+      "expiresAt": "2027-05-17T11:00:04.082Z"
+    },
+    "d75c8415bcd9243bdb8bf980c1b9acfc22c8ca742b757bb0a33f2768a191852f": {
+      "userId": "304693c3-9c71-459d-bc2e-537346d7022f",
+      "createdAt": "2026-11-18T11:00:39.017Z",
+      "expiresAt": "2027-05-17T11:00:39.017Z"
     }
   },
   "progress": {
@@ -289,6 +349,33 @@
       "minutesLearned": 0,
       "subjects": {},
       "lastUpdatedAt": "2026-11-17T19:01:15.989Z"
+    },
+    "17af2cf2-d0ab-4d95-82dd-0cabddb5713a": {
+      "points": 0,
+      "quizzes": [],
+      "streak": 0,
+      "notesCreated": 0,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-18T10:59:39.013Z"
+    },
+    "10017cda-ef66-4c9a-a6b5-2243fe074ed4": {
+      "points": 0,
+      "quizzes": [],
+      "streak": 0,
+      "notesCreated": 0,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-18T11:00:04.078Z"
+    },
+    "304693c3-9c71-459d-bc2e-537346d7022f": {
+      "points": 0,
+      "quizzes": [],
+      "streak": 0,
+      "notesCreated": 0,
+      "minutesLearned": 0,
+      "subjects": {},
+      "lastUpdatedAt": "2026-11-18T11:00:39.014Z"
     }
   },
   "meta": {

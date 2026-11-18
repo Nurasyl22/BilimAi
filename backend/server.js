@@ -21,7 +21,12 @@ const { SESSION_COOKIE, getSession, parseCookies } = require('./lib/auth');
 const { handleApi } = require('./routes/api');
 
 const PORT = Number(process.env.PORT || 4173);
-const HOST = process.env.HOST || '127.0.0.1';
+// Bind to all interfaces by default so hosting platforms (Render, Railway,
+// Fly.io, Docker) can reach the port from outside the container. A hard-coded
+// 127.0.0.1 makes the service visible only to itself, so the platform's port
+// scan never succeeds and the deploy hangs. Override with HOST=127.0.0.1 when
+// you deliberately want a local-only server.
+const HOST = process.env.HOST || '0.0.0.0';
 const FRONTEND_DIR = path.resolve(__dirname, '..', 'frontend');
 
 /** Pages that may be opened without a session. */
@@ -213,12 +218,15 @@ function start() {
   });
 
   server.listen(PORT, HOST, () => {
-    const base = `http://${HOST}:${PORT}`;
+    // The base URL is only meaningful for a local run; on a hosting platform
+    // the public URL is assigned by the platform, not by HOST.
+    const local = HOST === '0.0.0.0' ? '127.0.0.1' : HOST;
     console.log('');
     console.log('  BilimAI backend іске қосылды');
-    console.log(`  Сайт:   ${base}/`);
-    console.log(`  Кіру:   ${base}/login.html`);
-    console.log(`  API:    ${base}/api/auth/session`);
+    console.log(`  Тыңдап тұр: ${HOST}:${PORT}`);
+    console.log(`  Сайт:   http://${local}:${PORT}/`);
+    console.log(`  Кіру:   http://${local}:${PORT}/login.html`);
+    console.log(`  API:    http://${local}:${PORT}/api/auth/session`);
     console.log('');
     console.log('  Тоқтату үшін Ctrl+C бас.');
     console.log('');

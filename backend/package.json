@@ -2,7 +2,7 @@
   "name": "bilimai-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "BilimAI backend — sessions, accounts, profile and progress API (zero dependencies)",
+  "description": "BilimAI backend — sessions, accounts, profile and progress API (zero runtime dependencies)",
   "main": "server.js",
   "engines": {
     "node": ">=18"
@@ -10,8 +10,5 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js"
-  },
-  "dependencies": {
-    "pg": "^8.23.1"
   }
 }
