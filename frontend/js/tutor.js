@@ -55,7 +55,7 @@
     const supers = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻' };
     return String(value || '')
       .replace(/\\(?:text|mathrm|operatorname)\{([^{}]*)\}/g, '$1')
-      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (_, top, bottom) => `${top.length > 1 ? `(${top})` : top}/${bottom.length > 1 ? `(${bottom})` : bottom}`)
       .replace(/\\sqrt\{([^{}]*)\}/g, '√($1)')
       .replace(/\\(?:left|right|displaystyle|,|;|!|quad|qquad)/g, '')
       .replace(/\\xrightarrow(?:\[[^\]]*\])?\{[^{}]*\}|\\(?:longrightarrow|rightarrow|to)/g, '→')
@@ -64,6 +64,8 @@
       .replace(/\\([%_{}])/g, '$1')
       .replace(/_\{([^{}]+)\}|_([A-Za-z0-9+-])/g, (_, group, one) => Array.from(group || one).map((char) => subs[char] || char).join(''))
       .replace(/\^\{([^{}]+)\}|\^([A-Za-z0-9+-])/g, (_, group, one) => Array.from(group || one).map((char) => supers[char] || char).join(''))
+      .replace(/\\[a-zA-Z]+/g, '')
+      .replace(/\$/g, '')
       .replace(/\s+/g, ' ').trim();
   }
 
@@ -84,7 +86,11 @@
           return;
         }
         const content = token.replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').replace(/`([^`]*)`/g, '$1');
-        p.appendChild(document.createTextNode(formatFormula(content)));
+        const cleaned = formatFormula(content)
+          .replace(/тек(алымдарды)(қосамыз)/gi, 'тек $1 $2')
+          .replace(/қосудәбөлімдерді/gi, 'қосқанда бөлімдерді')
+          .replace(/([,;:])(?=\S)/g, '$1 ');
+        p.appendChild(document.createTextNode(cleaned));
       });
       body.appendChild(p);
     });
