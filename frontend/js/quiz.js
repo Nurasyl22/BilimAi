@@ -3,11 +3,11 @@
 /**
  * Тест беті — сұрақтарды нақты таңдалған AI моделі құрады.
  *
- * POST /api/ai/quiz → модель тақырып бойынша сұрақтар тізімін қайтарады →
+ * Пән + 9-сынып тақырыбы → POST /api/ai/quiz → модель 15 сұрақ қайтарады →
  * нәтиже серверге сақталады. Тіркелген сұрақтар мен дайын жауаптар ЖОҚ.
  *
  * Келісім (тесттер осыған сүйенеді):
- *   #quizCounter      — "1 / 5"
+ *   #quizCounter      — "1 / 15"
  *   #nextQuestion     — басында disabled
  *   .quiz-question    — сұрақ мәтіні
  *   .answer-option    — 4 нұсқа
@@ -16,8 +16,14 @@
  */
 
 (function () {
-  const QUIZ_TOPIC = 'Жаратылыстану (биология, физика, химия, математика)';
-  const QUIZ_COUNT = 5;
+  const QUIZ_COUNT = 15;
+  const subjectsEl = document.getElementById('quizSubjects');
+  const topicsWrapEl = document.getElementById('quizTopicsWrap');
+  const topicsTitleEl = document.getElementById('quizTopicsTitle');
+  const topicsEl = document.getElementById('quizTopics');
+  const startBtn = document.getElementById('startTopicQuiz');
+  const setupEl = document.getElementById('quizSetup');
+  const topicLabelEl = document.getElementById('quizTopicLabel');
 
   let questions = [];
 
@@ -41,6 +47,8 @@
   let answers = [];
   let finished = false;
   let loading = false;
+  let currentSubject = null;
+  let currentTopic = '';
 
   function setMsg(text) {
     if (msgEl) msgEl.textContent = text || '';
@@ -48,7 +56,7 @@
 
   /* ---------------------------------------------------- модельден алу */
   async function loadQuestions() {
-    if (loading) return;
+    if (loading || !currentSubject || !currentTopic) return;
     loading = true;
     finished = false;
     index = 0;
@@ -56,6 +64,7 @@
     answers = [];
     selected = null;
 
+    if (setupEl) setupEl.classList.add('hidden');
     if (card) card.classList.remove('hidden');
     if (resultEl) resultEl.classList.add('hidden');
     if (questionEl) questionEl.textContent = '';
@@ -63,18 +72,23 @@
     if (counterEl) counterEl.textContent = '…';
     if (barEl) barEl.style.width = '0%';
     if (nextBtn) nextBtn.disabled = true;
+    if (topicLabelEl) topicLabelEl.textContent = `${currentSubject} · ${currentTopic}`;
     setMsg(I18n.t('quiz.loading'));
 
     try {
-      const data = await API.generateQuiz({ topic: QUIZ_TOPIC, count: QUIZ_COUNT, lang: I18n.lang });
+      const data = await API.generateQuiz({ topic: currentTopic, subject: currentSubject, grade: 9, count: QUIZ_COUNT, lang: 'kk' });
       questions = data.questions || [];
       if (!questions.length) throw new Error(I18n.t('tutor.error'));
+      if (questions.length !== QUIZ_COUNT) throw new Error('15 сұрақ толық жасалмады. Қайталап бастаңыз.');
       setMsg('');
       loading = false;
       renderQuestion();
     } catch (err) {
       loading = false;
-      setMsg(`⚠ ${err.message || I18n.t('tutor.error')}`);
+      if (card) card.classList.add('hidden');
+      if (setupEl) setupEl.classList.remove('hidden');
+      setMsg('');
+      window.alert(err.message || I18n.t('tutor.error'));
     }
   }
 
@@ -206,6 +220,45 @@
   if (nextBtn) nextBtn.addEventListener('click', next);
   if (retryBtn) retryBtn.addEventListener('click', restart);
 
+  function chooseSubject(subject) {
+    currentSubject = subject.name;
+    currentTopic = '';
+    if (topicsWrapEl) topicsWrapEl.classList.remove('hidden');
+    if (topicsTitleEl) topicsTitleEl.textContent = `${subject.name} · 9-сынып тақырыптары`;
+    if (startBtn) startBtn.disabled = true;
+    if (subjectsEl) subjectsEl.querySelectorAll('.quiz-subject').forEach((button) => {
+      button.classList.toggle('is-selected', button.dataset.subject === subject.name);
+    });
+    if (!topicsEl) return;
+    topicsEl.innerHTML = '';
+    subject.topics.forEach((topic) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'quiz-topic-option';
+      button.textContent = topic;
+      button.addEventListener('click', () => {
+        currentTopic = topic;
+        topicsEl.querySelectorAll('.quiz-topic-option').forEach((item) => item.classList.toggle('is-selected', item === button));
+        if (startBtn) startBtn.disabled = false;
+      });
+      topicsEl.appendChild(button);
+    });
+  }
+
+  if (subjectsEl) {
+    window.GRADE9_TOPICS.forEach((subject) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'quiz-subject';
+      button.dataset.subject = subject.name;
+      button.innerHTML = `<strong>${UiKit.escapeHtml(subject.name)}</strong><small>${subject.topics.length} тақырып</small>`;
+      button.addEventListener('click', () => chooseSubject(subject));
+      subjectsEl.appendChild(button);
+    });
+  }
+
+  if (startBtn) startBtn.addEventListener('click', loadQuestions);
+
   /* ---------------------------------------------------------- boot */
   (async function boot() {
     const session = await Shell.init('quiz');
@@ -220,7 +273,6 @@
       }
     };
 
-    // модельден сұрақтар аламыз
-    loadQuestions();
+    // Алдымен пән мен тақырып таңдалады.
   })();
 })();

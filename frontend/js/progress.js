@@ -15,7 +15,6 @@
   const streakEl = document.getElementById('progressStreak');
   const historyEl = document.getElementById('historyList');
   const countEl = document.getElementById('historyCount');
-  const clearBtn = document.getElementById('clearHistory');
 
   function medalFor(percent) {
     if (percent >= 90) return '🥇';
@@ -44,8 +43,6 @@
       else averageEl.style.color = 'var(--rose)';
     }
 
-    if (clearBtn) clearBtn.disabled = tests === 0;
-
     if (!historyEl) return;
 
     if (!quizzes.length) {
@@ -71,26 +68,6 @@
         `;
       })
       .join('');
-  }
-
-  if (clearBtn) {
-    clearBtn.addEventListener('click', async () => {
-      if (!window.confirm(I18n.t('progress.confirm'))) return;
-      clearBtn.disabled = true;
-      try {
-        const res = await API.clearProgress();
-        Shell.progress = res.progress;
-        render(res.progress);
-      } catch (err) {
-        clearBtn.disabled = false;
-        if (historyEl) {
-          historyEl.insertAdjacentHTML(
-            'afterbegin',
-            `<p class="message-box is-error">${UiKit.escapeHtml(err.message)}</p>`
-          );
-        }
-      }
-    });
   }
 
   (async function boot() {

@@ -24,9 +24,23 @@
         </div>
 
         <div class="quiz-wrap">
-          <section class="card quiz-card" id="quizCard" aria-labelledby="quizQuestionLabel">
+          <section class="card quiz-setup" id="quizSetup" aria-labelledby="quizSetupTitle">
+            <div class="quiz-setup-head">
+              <span class="eyebrow">9-СЫНЫП</span>
+              <h2 id="quizSetupTitle">Пәнді таңда</h2>
+              <p>Пәнді таңдап, бөлімдер тізімінен тақырып таңда.</p>
+            </div>
+            <div class="quiz-subjects" id="quizSubjects" aria-label="Пәндер"></div>
+            <section class="quiz-topics-wrap hidden" id="quizTopicsWrap" aria-live="polite">
+              <h3 id="quizTopicsTitle">Тақырыптар</h3>
+              <div class="quiz-topics" id="quizTopics"></div>
+              <button class="btn btn-primary" id="startTopicQuiz" type="button" disabled>15 сұрақтық тестті бастау</button>
+            </section>
+          </section>
+
+          <section class="card quiz-card hidden" id="quizCard" aria-labelledby="quizQuestionLabel">
             <div class="quiz-head">
-              <span class="quiz-topic" data-i18n="quiz.topic">Жаратылыстану · 5 сұрақ</span>
+              <span class="quiz-topic" id="quizTopicLabel">—</span>
               <span class="quiz-count" id="quizCounter">1 / 5</span>
             </div>
 
@@ -66,6 +80,7 @@
 
   <script src="js/i18n.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/grade9-topics.js"></script>
   <script src="js/quiz.js"></script>
 </body>
 </html>

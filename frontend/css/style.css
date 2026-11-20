@@ -1085,8 +1085,14 @@ select option { background: #fff; color: var(--ink); }
 .chat-sidebar-head .btn { white-space: nowrap; }
 .chat-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; }
 .chat-item { display: block; width: 100%; padding: 9px 10px; overflow: hidden; color: var(--ink-3); text-align: left; text-overflow: ellipsis; white-space: nowrap; background: transparent; border: 0; border-radius: 9px; }
-.chat-item:hover { background: var(--surface-soft); }
-.chat-item.is-active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.chat-row { display: flex; align-items: center; gap: 3px; padding-right: 3px; border-radius: 9px; }
+.chat-row:hover { background: var(--surface-soft); }
+.chat-row.is-active { background: var(--accent-soft); }
+.chat-item { flex: 1; min-width: 0; }
+.chat-row.is-active .chat-item { color: var(--accent); font-weight: 600; }
+.chat-delete { flex: 0 0 auto; width: 28px; height: 28px; color: var(--muted); font-size: 18px; line-height: 1; background: transparent; border: 0; border-radius: 7px; opacity: 0; }
+.chat-row:hover .chat-delete, .chat-row.is-active .chat-delete, .chat-delete:focus-visible { opacity: 1; }
+.chat-delete:hover { color: var(--rose); background: var(--rose-soft); }
 
 .chat-card {
   display: flex;
@@ -1340,6 +1346,23 @@ select option { background: #fff; color: var(--ink); }
   gap: 12px;
   max-width: 720px;
 }
+
+.quiz-setup { padding: 22px; }
+.quiz-setup-head { margin-bottom: 18px; }
+.quiz-setup-head .eyebrow { color: var(--accent); font-size: 10px; font-weight: 700; letter-spacing: .08em; }
+.quiz-setup-head h2 { margin: 5px 0 3px; font-size: 20px; }
+.quiz-setup-head p { margin: 0; color: var(--muted); font-size: 12px; }
+.quiz-subjects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.quiz-subject { display: flex; flex-direction: column; gap: 4px; padding: 11px 12px; color: var(--ink-2); text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+.quiz-subject:hover, .quiz-subject.is-selected { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.quiz-subject strong { font-size: 12px; }
+.quiz-subject small { color: var(--muted); font-size: 10px; }
+.quiz-topics-wrap { margin-top: 20px; padding-top: 17px; border-top: 1px solid var(--line-2); }
+.quiz-topics-wrap h3 { margin: 0 0 10px; font-size: 14px; }
+.quiz-topics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
+.quiz-topic-option { padding: 9px 10px; color: var(--ink-3); font-size: 11px; line-height: 1.45; text-align: left; background: var(--surface-soft); border: 1px solid transparent; border-radius: 8px; }
+.quiz-topic-option:hover, .quiz-topic-option.is-selected { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.quiz-topics-wrap > .btn:disabled { opacity: .5; cursor: not-allowed; }
 
 .quiz-card { padding: 20px; }
 
@@ -2968,13 +2991,17 @@ select option { background: #fff; color: var(--ink); }
   .profile-identity h1 { font-size: 17px; }
 
   .quiz-card,
-  .quiz-result { padding: 15px; }
+  .quiz-result,
+  .quiz-setup { padding: 15px; }
+  .quiz-subjects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quiz-topics { grid-template-columns: minmax(0, 1fr); }
   .quiz-question { font-size: 15px; }
   .result-score { font-size: 32px; }
 
   .chat-messages { height: 300px; min-height: 280px; padding: 13px; }
   .tutor-grid { grid-template-columns: minmax(0, 1fr); }
   .chat-sidebar { max-height: 220px; }
+  .chat-delete { opacity: 1; }
   .message { max-width: 92%; }
   .chat-suggestions { padding: 0 13px 9px; }
   .chat-form { padding: 10px 12px; }

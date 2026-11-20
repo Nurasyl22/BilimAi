@@ -14,7 +14,6 @@
   const messagesEl = document.getElementById('chatMessages');
   const form = document.getElementById('chatForm');
   const input = document.getElementById('chatInput');
-  const suggestions = document.getElementById('chatSuggestions');
   const chatList = document.getElementById('chatList');
   const newChatButton = document.getElementById('newChat');
 
@@ -237,13 +236,40 @@
     else if (!chats.some((chat) => chat.id === activeChatId)) activeChatId = chats[0] ? chats[0].id : '';
     chatList.innerHTML = '';
     chats.forEach((chat) => {
+      const row = document.createElement('div');
+      row.className = `chat-row${chat.id === activeChatId ? ' is-active' : ''}`;
       const item = document.createElement('button');
       item.type = 'button';
-      item.className = `chat-item${chat.id === activeChatId ? ' is-active' : ''}`;
+      item.className = 'chat-item';
       item.textContent = chat.title || 'Жаңа чат';
       item.title = chat.title || 'Жаңа чат';
       item.addEventListener('click', () => openChat(chat.id));
-      chatList.appendChild(item);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'chat-delete';
+      remove.textContent = '×';
+      remove.title = 'Чатты өшіру';
+      remove.setAttribute('aria-label', `«${chat.title || 'Жаңа чат'}» чатын өшіру`);
+      remove.addEventListener('click', async () => {
+        if (!window.confirm(`«${chat.title || 'Жаңа чат'}» чатын өшіресіз бе?`)) return;
+        const response = await fetch(`/api/chats/${encodeURIComponent(chat.id)}`, { method: 'DELETE' });
+        if (!response.ok) return;
+        const wasActive = activeChatId === chat.id;
+        activeChatId = wasActive ? '' : activeChatId;
+        await refreshChats();
+        if (!wasActive) return;
+        if (activeChatId) return openChat(activeChatId);
+        const created = await fetch('/api/chats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+        if (created.ok) {
+          const data = await created.json();
+          greet();
+          await refreshChats(data.chat.id);
+        } else greet();
+      });
+
+      row.append(item, remove);
+      chatList.appendChild(row);
     });
   }
 
@@ -265,14 +291,6 @@
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       send(input ? input.value : '');
-    });
-  }
-
-  if (suggestions) {
-    suggestions.addEventListener('click', (event) => {
-      const chip = event.target.closest('[data-question]');
-      if (!chip) return;
-      send(chip.getAttribute('data-question'));
     });
   }
 

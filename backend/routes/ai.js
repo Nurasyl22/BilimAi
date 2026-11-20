@@ -229,11 +229,14 @@ async function handleAiRoutes(req, res, url) {
 
     const body = await readBody(req);
     const topic = String(body.topic || '').trim().slice(0, 200) || 'жалпы білім';
-    const count = Math.min(10, Math.max(3, Number(body.count) || 5));
+    const count = Math.min(15, Math.max(3, Number(body.count) || 5));
+    const subject = String(body.subject || 'жалпы пән').trim().slice(0, 60);
+    const grade = Number(body.grade) === 9 ? 9 : Math.min(11, Math.max(1, Number(body.grade) || 9));
     const lang = ['kk', 'ru', 'en'].includes(body.lang) ? body.lang : 'kk';
 
     const prompt = [
-      `«${topic}» тақырыбы бойынша ${count} тест сұрағын құр (${lang === 'kk' ? 'қазақ' : lang === 'ru' ? 'орыс' : 'ағылшын'} тілінде).`,
+      `Пәні: ${subject}. Сыныбы: ${grade}. Тақырыбы: «${topic}».`,
+      `Осы тақырыптан дәл ${count} бірегей тест сұрағын құр (${lang === 'kk' ? 'қазақ' : lang === 'ru' ? 'орыс' : 'ағылшын'} тілінде). Артық не кем сұрақ берме.`,
       'Сұрақтар мектеп бағдарламасына сай, нақты болсын; әр сұрақта 4 жауап нұсқасы және дұрыс жауап индексі (0-3) болсын.',
       '',
       'Тек келесі JSON форматын қайтар (басқа мәтінсіз):',
@@ -247,7 +250,7 @@ async function handleAiRoutes(req, res, url) {
     try {
       const raw = await provider.chat(settings, chatMessages([], prompt, lang), {
         temperature: Math.min(settings.temperature, 0.5),
-        maxTokens: Math.max(settings.maxTokens, 1200)
+        maxTokens: Math.max(settings.maxTokens, count === 15 ? 3000 : 1200)
       });
       const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
       const start = cleaned.indexOf('{');
@@ -278,6 +281,12 @@ async function handleAiRoutes(req, res, url) {
         const err = new Error('Модель жарамды сұрақ қайтармады. Қайталап көріңіз.');
         err.status = 502;
         err.code = 'AI_BAD_JSON';
+        throw err;
+      }
+      if (count === 15 && questions.length !== 15) {
+        const err = new Error(`AI 15 сұрақтың орнына ${questions.length} сұрақ құрды. Қайталап бастаңыз.`);
+        err.status = 502;
+        err.code = 'AI_INCOMPLETE_QUIZ';
         throw err;
       }
       return sendJson(res, 200, { ok: true, questions });

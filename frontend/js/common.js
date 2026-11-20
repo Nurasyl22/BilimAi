@@ -161,10 +161,7 @@
     { key: 'tutor', href: 'tutor.html', icon: 'chat', label: 'nav.tutor' },
     { key: 'notes', href: 'notes.html', icon: 'notes', label: 'nav.notes' },
     { key: 'quiz', href: 'quiz.html', icon: 'quiz', label: 'nav.quiz' },
-    { key: 'progress', href: 'progress.html', icon: 'chart', label: 'nav.progress' },
-    { section: 'nav.section.account' },
-    { key: 'profile', href: 'profile.html', icon: 'user', label: 'nav.profile' },
-    { key: 'about', href: 'about.html', icon: 'info', label: 'nav.about' }
+    { key: 'progress', href: 'progress.html', icon: 'chart', label: 'nav.progress' }
   ];
 
   const Shell = {
