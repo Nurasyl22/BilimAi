@@ -1077,7 +1077,16 @@ select option { background: #fff; color: var(--ink); }
   align-items: start;
 }
 
-.tutor-grid { max-width: 1100px; }
+.tutor-grid { grid-template-columns: minmax(210px, 250px) minmax(0, 1fr); width: 100%; max-width: none; gap: 16px; }
+
+.chat-sidebar { position: sticky; top: 68px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 110px); padding: 13px; }
+.chat-sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chat-sidebar-head h2 { margin: 0; color: var(--ink); font-size: 13px; font-weight: 650; }
+.chat-sidebar-head .btn { white-space: nowrap; }
+.chat-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; }
+.chat-item { display: block; width: 100%; padding: 9px 10px; overflow: hidden; color: var(--ink-3); text-align: left; text-overflow: ellipsis; white-space: nowrap; background: transparent; border: 0; border-radius: 9px; }
+.chat-item:hover { background: var(--surface-soft); }
+.chat-item.is-active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
 
 .chat-card {
   display: flex;
@@ -1085,9 +1094,6 @@ select option { background: #fff; color: var(--ink); }
   padding: 0;
   overflow: hidden;
 }
-
-.chat-tools { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line-2); }
-.chat-picker { min-width: 0; flex: 1; padding: 7px 10px; }
 
 .chat-head {
   display: flex;
@@ -1174,7 +1180,7 @@ select option { background: #fff; color: var(--ink); }
 .msg-avatar { display: none; }
 .msg-bubble { padding: 0; background: transparent; border: 0; overflow-wrap: anywhere; }
 .message p { white-space: pre-wrap; }
-.message .formula { display: inline-block; max-width: 100%; margin: 5px 0; padding: 6px 9px; overflow-wrap: anywhere; color: #174ea6; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--accent-soft); border-radius: 7px; }
+.message .formula { display: inline-block; max-width: 100%; margin: 3px 0; padding: 5px 8px; overflow-wrap: anywhere; color: #174ea6; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--accent-soft); border-radius: 7px; }
 
 .is-thinking {
   color: var(--muted);
@@ -2859,9 +2865,11 @@ select option { background: #fff; color: var(--ink); }
   .stats-grid,
   .progress-grid { grid-template-columns: repeat(2, 1fr); }
 
-  .tutor-grid,
   .notes-grid,
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .tutor-grid { grid-template-columns: 205px minmax(0, 1fr); }
+  .chat-sidebar { position: static; max-height: 420px; }
 
   .about-points { grid-template-columns: 1fr; }
 
@@ -2965,7 +2973,8 @@ select option { background: #fff; color: var(--ink); }
   .result-score { font-size: 32px; }
 
   .chat-messages { height: 300px; min-height: 280px; padding: 13px; }
-  .chat-tools { padding: 9px 12px; }
+  .tutor-grid { grid-template-columns: minmax(0, 1fr); }
+  .chat-sidebar { max-height: 220px; }
   .message { max-width: 92%; }
   .chat-suggestions { padding: 0 13px 9px; }
   .chat-form { padding: 10px 12px; }

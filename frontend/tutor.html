@@ -24,11 +24,15 @@
         </div>
 
         <div class="tutor-grid">
-          <section class="card chat-card" aria-label="Чат">
-            <div class="chat-tools">
-              <button class="btn btn-secondary btn-sm" id="newChat" type="button">＋ Жаңа чат</button>
-              <select class="input chat-picker" id="chatPicker" aria-label="Сақталған чаттар"></select>
+          <aside class="card chat-sidebar" aria-label="Чаттар">
+            <div class="chat-sidebar-head">
+              <h2>Чаттар</h2>
+              <button class="btn btn-primary btn-sm" id="newChat" type="button">＋ Жаңа чат</button>
             </div>
+            <nav class="chat-list" id="chatList" aria-label="Сақталған чаттар"></nav>
+          </aside>
+
+          <section class="card chat-card" aria-label="Чат">
             <div class="chat-head">
               <span class="chat-head-avatar" aria-hidden="true">🤖</span>
               <div>
@@ -57,15 +61,6 @@
             </form>
           </section>
 
-          <aside class="card side-card" aria-labelledby="tutorTipsTitle">
-            <h3 id="tutorTipsTitle" data-i18n="tutor.side.title">Тиімді сұрақ қою</h3>
-            <ul class="tip-list">
-              <li><span class="num">1</span><span data-i18n="tutor.tip1">Нақты тақырыпты атап жаз</span></li>
-              <li><span class="num">2</span><span data-i18n="tutor.tip2">Қай сынып екенін қос</span></li>
-              <li><span class="num">3</span><span data-i18n="tutor.tip3">Мысал сұрасаң, түсіну жеңілдейді</span></li>
-              <li><span class="num">4</span><span data-i18n="tutor.tip4">Қате түсінген жеріңді қайта сұра</span></li>
-            </ul>
-          </aside>
         </div>
       </main>
 

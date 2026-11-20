@@ -15,7 +15,7 @@
   const form = document.getElementById('chatForm');
   const input = document.getElementById('chatInput');
   const suggestions = document.getElementById('chatSuggestions');
-  const chatPicker = document.getElementById('chatPicker');
+  const chatList = document.getElementById('chatList');
   const newChatButton = document.getElementById('newChat');
 
   let chatHistory = []; // { role, content } — сервер 12 хабарламаға дейін жібереді
@@ -50,18 +50,42 @@
     return { wrapper, body };
   }
 
-  // Markdown таңбаларын алып, теңдеулерді қауіпті HTML қолданбай жеке көрсетеді.
+  function formatFormula(value) {
+    const subs = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', '=': '₌', '(': '₍', ')': '₎' };
+    const supers = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻' };
+    return String(value || '')
+      .replace(/\\(?:text|mathrm|operatorname)\{([^{}]*)\}/g, '$1')
+      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1)/($2)')
+      .replace(/\\sqrt\{([^{}]*)\}/g, '√($1)')
+      .replace(/\\(?:left|right|displaystyle|,|;|!|quad|qquad)/g, '')
+      .replace(/\\xrightarrow(?:\[[^\]]*\])?\{[^{}]*\}|\\(?:longrightarrow|rightarrow|to)/g, '→')
+      .replace(/\\(?:cdot|times)/g, '·')
+      .replace(/\\leq/g, '≤').replace(/\\geq/g, '≥').replace(/\\=/g, '=')
+      .replace(/\\([%_{}])/g, '$1')
+      .replace(/_\{([^{}]+)\}|_([A-Za-z0-9+-])/g, (_, group, one) => Array.from(group || one).map((char) => subs[char] || char).join(''))
+      .replace(/\^\{([^{}]+)\}|\^([A-Za-z0-9+-])/g, (_, group, one) => Array.from(group || one).map((char) => supers[char] || char).join(''))
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  // Markdown пен жиі қолданылатын LaTeX-ті қауіпсіз DOM элементтеріне айналдырады.
   function renderText(body, text) {
     body.innerHTML = '';
-    String(text || '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,6}\s*/gm, '').split('\n').forEach((line) => {
+    const source = String(text || '').replace(/```(?:[a-z]+)?\s*([\s\S]*?)```/gi, '$1');
+    source.split('\n').forEach((rawLine) => {
+      const line = rawLine.replace(/^\s{0,3}#{1,6}\s*/, '').replace(/^\s*[-*+]\s+/, '• ');
       const p = document.createElement('p');
-      const formula = line.match(/^(?:\\\[([\s\S]*)\\\]|\\\((.*)\\\)|\$\$([\s\S]*)\$\$|\$([^$]+)\$)$/);
-      if (formula) {
-        const code = document.createElement('code');
-        code.className = 'formula';
-        code.textContent = formula[1] || formula[2] || formula[3] || formula[4] || '';
-        p.appendChild(code);
-      } else p.textContent = line.replace(/\\(?:text|mathrm)\{([^{}]*)\}/g, '$1').replace(/\\rightarrow/g, '→').replace(/\\times/g, '×');
+      const tokens = line.split(/(\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
+      tokens.forEach((token) => {
+        if (/^(?:\\\[[\s\S]*\\\]|\\\([\s\S]*\\\)|\$\$[\s\S]*\$\$|\$[^$]+\$)$/.test(token)) {
+          const code = document.createElement('code');
+          code.className = 'formula';
+          code.textContent = formatFormula(token.replace(/^\\\[|\\\]$|^\\\(|\\\)$|^\$\$?|\$\$?$|^\$/, ''));
+          p.appendChild(code);
+          return;
+        }
+        const content = token.replace(/\*\*(.*?)\*\*/g, '$1').replace(/\*(.*?)\*/g, '$1').replace(/`([^`]*)`/g, '$1');
+        p.appendChild(document.createTextNode(formatFormula(content)));
+      });
       body.appendChild(p);
     });
   }
@@ -173,6 +197,8 @@
 
       chatHistory.push({ role: 'assistant', content: answer });
       if (chatHistory.length > 24) chatHistory = chatHistory.slice(-24);
+      renderText(thinking.body, answer);
+      await refreshChats(activeChatId);
     } catch (err) {
       thinking.wrapper.classList.remove('is-thinking');
       setBubbleText(thinking, `⚠ ${err.message || copy().error}`);
@@ -196,19 +222,23 @@
   }
 
   async function refreshChats(selectId) {
-    if (!chatPicker) return;
+    if (!chatList) return;
     const response = await fetch('/api/chats');
     if (!response.ok) return;
     const data = await response.json();
-    chatPicker.innerHTML = '';
-    (data.chats || []).forEach((chat) => {
-      const option = document.createElement('option');
-      option.value = chat.id;
-      option.textContent = chat.title || 'Жаңа чат';
-      chatPicker.appendChild(option);
+    const chats = data.chats || [];
+    if (selectId) activeChatId = selectId;
+    else if (!chats.some((chat) => chat.id === activeChatId)) activeChatId = chats[0] ? chats[0].id : '';
+    chatList.innerHTML = '';
+    chats.forEach((chat) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `chat-item${chat.id === activeChatId ? ' is-active' : ''}`;
+      item.textContent = chat.title || 'Жаңа чат';
+      item.title = chat.title || 'Жаңа чат';
+      item.addEventListener('click', () => openChat(chat.id));
+      chatList.appendChild(item);
     });
-    if (selectId) chatPicker.value = selectId;
-    activeChatId = chatPicker.value || '';
   }
 
   async function openChat(id) {
@@ -219,7 +249,9 @@
     activeChatId = id;
     chatHistory = Array.isArray(data.chat.messages) ? data.chat.messages : [];
     messagesEl.innerHTML = '';
-    chatHistory.forEach((item) => bubble(item.role, item.content));
+    if (chatHistory.length) chatHistory.forEach((item) => bubble(item.role, item.content));
+    else greet();
+    await refreshChats(id);
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
@@ -245,8 +277,6 @@
     greet();
     await refreshChats(data.chat.id);
   });
-  if (chatPicker) chatPicker.addEventListener('change', () => openChat(chatPicker.value));
-
   /* ---------------------------------------------------------- boot */
   (async function boot() {
     const session = await Shell.init('tutor');
