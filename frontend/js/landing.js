@@ -3,7 +3,7 @@
 /**
  * Лендинг (басты бет).
  *  • тіл таңдауышы (i18n.js қолданады)
- *  • тіркелген қолданушыны бірден дашбордқа жіберу
+ *  • тіркелген қолданушыға басқару тақтасына өту батырмасын көрсету
  *  • футер жылы
  */
 
@@ -25,11 +25,15 @@
   }
   document.title = `BilimAI — ${I18n.t('landing.doc.title')}`;
 
-  /* ------------------------------- тіркелген болса — дашбордқа */
-  (async function guard() {
+  /* ------------------------------- тіркелген болса — батырманы ауыстыру */
+  (async function updateHeaderActions() {
     try {
       const session = await API.session();
-      if (session && session.authenticated) location.replace('dashboard.html');
+      if (!session || !session.authenticated) return;
+      const authActions = document.getElementById('landingAuthActions');
+      const dashboard = document.getElementById('landingDashboard');
+      if (authActions) authActions.classList.add('hidden');
+      if (dashboard) dashboard.classList.remove('hidden');
     } catch {
       /* сервер жоқ болса — лендинг көріне береді */
     }

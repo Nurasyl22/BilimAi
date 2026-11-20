@@ -2559,6 +2559,8 @@ select option { background: #fff; color: var(--ink); }
   align-items: center;
 }
 
+.landing-auth-actions { display: flex; gap: 8px; align-items: center; }
+
 .landing-lang select {
   max-width: 108px;
   font-size: 11px;
