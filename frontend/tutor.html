@@ -42,6 +42,17 @@
               <span class="badge" data-i18n="tutor.badge">AI</span>
             </div>
 
+            <div class="chat-mode-row">
+              <label for="chatMode">Түсіндіру тәсілі</label>
+              <select id="chatMode" class="input">
+                <option value="simple">Өте қарапайым</option>
+                <option value="grade5">5-сынып деңгейі</option>
+                <option value="grade9" selected>9-сынып деңгейі</option>
+                <option value="exam">Емтиханға дайындық</option>
+                <option value="example">Мысалдармен түсіндіру</option>
+              </select>
+            </div>
+
             <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
 
             <form class="chat-form" id="chatForm" novalidate>

@@ -282,6 +282,19 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, progress: await getProgress(loadDb(), found.user.id) });
   }
 
+  if (pathname === '/api/goals' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+    const dailyMinutes = Math.min(180, Math.max(10, Number(body.dailyMinutes) || 20));
+    const weeklyTests = Math.min(14, Math.max(1, Number(body.weeklyTests) || 3));
+    const progress = await getProgress(loadDb(), found.user.id);
+    progress.goals = { dailyMinutes, weeklyTests };
+    progress.lastUpdatedAt = new Date().toISOString();
+    await saveDb();
+    return sendJson(res, 200, { ok: true, progress });
+  }
+
   if (pathname === '/api/progress' && method === 'POST') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
@@ -313,8 +326,23 @@ async function handleApi(req, res, url) {
       topic: topic || 'Тақырып көрсетілмеген',
       date: new Date().toISOString()
     };
+    const suppliedAnswers = Array.isArray(body.answers) ? body.answers.slice(0, 15) : [];
+    const mistakes = suppliedAnswers
+      .filter((item) => item && item.correct === false && String(item.question || '').trim())
+      .map((item) => ({
+        id: crypto.randomUUID(),
+        question: String(item.question).slice(0, 600),
+        options: Array.isArray(item.options) ? item.options.map((value) => String(value).slice(0, 250)).slice(0, 4) : [],
+        selected: Number(item.selected),
+        correctIndex: Number(item.correctIndex),
+        grade: entry.grade,
+        subject: entry.subject,
+        topic: entry.topic,
+        date: entry.date
+      }));
     progress.quizzes.unshift(entry);
     progress.quizzes = progress.quizzes.slice(0, 50);
+    progress.mistakes = [...mistakes, ...(Array.isArray(progress.mistakes) ? progress.mistakes : [])].slice(0, 100);
     progress.points = progress.quizzes.reduce((sum, item) => sum + item.score * 10, 0);
     progress.lastUpdatedAt = entry.date;
 

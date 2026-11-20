@@ -15,6 +15,7 @@
   const subjectSelect = document.getElementById('notesSubject');
   const levelSelect = document.getElementById('notesLevel');
   const output = document.getElementById('notesOutput');
+  const quizLink = document.getElementById('notesQuizLink');
   const content = document.getElementById('notesContent');
   const makeBtn = document.getElementById('makeNotes');
 
@@ -112,6 +113,11 @@
       currentNote = data.note;
       currentTopic = topic;
       render(topic, currentNote, level);
+      if (quizLink) {
+        const subject = subjectSelect ? subjectSelect.value : 'auto';
+        quizLink.href = `quiz.html?topic=${encodeURIComponent(topic)}&subject=${encodeURIComponent(subject)}`;
+        quizLink.classList.remove('hidden');
+      }
 
       // сервердегі «конспект жасалды» санағышын өсіреміз (үнсіз) —
       // профилдегі статистика бұрынғыдай жұмыс істеуі үшін
@@ -123,6 +129,7 @@
       }
     } catch (err) {
       currentNote = null;
+      if (quizLink) quizLink.classList.add('hidden');
       showEmpty(`⚠ ${err.message || I18n.t('tutor.error')}`);
     } finally {
       setBusy(false);

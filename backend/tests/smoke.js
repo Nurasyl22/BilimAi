@@ -168,6 +168,15 @@ function cookieOf(res) {
   assert.strictEqual(quiz.json.progress.points, 80);
   ok('progress POST 201 (points=80)');
 
+  const goals = await request(addr.port, 'POST', '/api/goals', {
+    cookie: authCookie,
+    body: { dailyMinutes: 30, weeklyTests: 5 }
+  });
+  assert.strictEqual(goals.status, 200);
+  assert.strictEqual(goals.json.progress.goals.dailyMinutes, 30);
+  assert.strictEqual(goals.json.progress.goals.weeklyTests, 5);
+  ok('оқу мақсаты сақталды (30 минут, аптасына 5 тест)');
+
   /* 10. қайталанған email → 409 */
   const dup = await request(addr.port, 'POST', '/api/auth/register', {
     body: { name: 'Smoke Test', email, password: 'secret123' }
@@ -214,7 +223,7 @@ function cookieOf(res) {
   await new Promise((resolve) => server.close(resolve));
   // Тіркелген санын нақты тексереміз: тексеру үнсіз қосылып/алынып қалса,
   // «16/15 өтті» деген сияқты жаңылыстыратын есеп шықпауы үшін.
-  const EXPECTED = 16;
+  const EXPECTED = 17;
   assert.strictEqual(passed, EXPECTED, `күтілген тексеру саны ${EXPECTED}, орындалды ${passed}`);
   console.log(`\nSMOKE OK: ${passed}/${EXPECTED} өтті`);
   process.exit(0);

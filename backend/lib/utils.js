@@ -90,6 +90,8 @@ function baseProgress() {
     notesCreated: 0,
     minutesLearned: 0,
     subjects: {},
+    goals: { dailyMinutes: 20, weeklyTests: 3 },
+    mistakes: [],
     lastUpdatedAt: new Date().toISOString()
   };
 }

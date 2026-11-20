@@ -50,6 +50,8 @@
     changePassword: (body) => request('/api/profile/password', { method: 'POST', body }),
     progress: () => request('/api/progress'),
     saveQuiz: (body) => request('/api/progress', { method: 'POST', body }),
+    saveGoals: (body) => request('/api/goals', { method: 'POST', body }),
+    explainQuiz: (body) => request('/api/ai/explain', { method: 'POST', body }),
     clearProgress: () => request('/api/progress', { method: 'DELETE' }),
     noteCreated: () => request('/api/notes/created', { method: 'POST' }),
     generateNotes: (body) => request('/api/ai/notes', { method: 'POST', body }),

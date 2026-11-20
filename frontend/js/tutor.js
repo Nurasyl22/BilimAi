@@ -14,6 +14,7 @@
   const messagesEl = document.getElementById('chatMessages');
   const form = document.getElementById('chatForm');
   const input = document.getElementById('chatInput');
+  const modeSelect = document.getElementById('chatMode');
   const chatList = document.getElementById('chatList');
   const newChatButton = document.getElementById('newChat');
 
@@ -145,7 +146,7 @@
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: text, history: chatHistory.slice(0, -1), lang: I18n.lang, chatId: activeChatId })
+        body: JSON.stringify({ prompt: text, history: chatHistory.slice(0, -1), lang: I18n.lang, mode: modeSelect ? modeSelect.value : 'grade9', chatId: activeChatId })
       });
 
       if (!res.ok) {

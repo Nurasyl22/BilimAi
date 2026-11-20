@@ -53,11 +53,19 @@ function sseError(res, status, message, code) {
 }
 
 /** Чат жүйелік промпты: платформа контексті + env-тегі жүйелік промпт. */
-function chatMessages(history, userPrompt, lang) {
+function chatMessages(history, userPrompt, lang, mode) {
+  const modeTexts = {
+    simple: 'Өте қарапайым, қысқа сөйлемдермен түсіндір.',
+    grade5: '5-сынып оқушысына түсінікті тілмен түсіндір.',
+    grade9: '9-сынып бағдарламасы деңгейінде түсіндір.',
+    exam: 'Емтиханға дайындық деңгейінде: анықтама, ереже және бір үлгі келтір.',
+    example: 'Мысалдар арқылы кезең-кезеңімен түсіндір.'
+  };
   const base = [
     aiSettings.systemPrompt(),
     `Ағымдағы интерфейс тілі: ${lang}. Оқушы басқа тілде жазса, сол тілде жауап бер.`,
     'Бұл BilimAI білім беру платформасы; оқушыларға мектеп пәндері бойынша көмек бер.'
+    , modeTexts[mode]
   ].filter(Boolean);
 
   const messages = [{ role: 'system', content: base.join(' ') }];
@@ -101,7 +109,7 @@ async function handleAiRoutes(req, res, url) {
     }
 
     const lang = ['kk', 'ru', 'en'].includes(body.lang) ? body.lang : 'kk';
-    const messages = chatMessages(history, prompt, lang);
+    const messages = chatMessages(history, prompt, lang, String(body.mode || ''));
 
     // Қолданушы сұранысты тоқтатса — жоғары ағынды да тоқтатамыз.
     let clientGone = false;
@@ -142,6 +150,27 @@ async function handleAiRoutes(req, res, url) {
       return;
     } catch (err) {
       return sseError(res, err.status || 502, err.message || 'AI қатесі', err.code);
+    }
+  }
+
+  /* ----------------------------------------- тест сұрағын түсіндіру */
+  if (pathname === '/api/ai/explain' && method === 'POST') {
+    if (missing.length) return sendError(res, 503, 'AI әлі бапталмаған.');
+    const body = await readBody(req);
+    const question = String(body.question || '').trim().slice(0, 1000);
+    const selected = String(body.selected || '').trim().slice(0, 300);
+    const correct = String(body.correct || '').trim().slice(0, 300);
+    const topic = String(body.topic || '').trim().slice(0, 180);
+    if (!question || !correct) return sendError(res, 400, 'Сұрақ немесе дұрыс жауап жоқ.');
+    const lang = ['kk', 'ru', 'en'].includes(body.lang) ? body.lang : 'kk';
+    const prompt = `Тақырып: ${topic}. Сұрақ: ${question}. Оқушының жауабы: ${selected || 'жауап берілмеді'}. Дұрыс жауап: ${correct}. Неге дұрыс жауап дұрыс екенін және оқушы қай жерде қателескенін қазақ тілінде 3-5 қысқа сөйлеммен түсіндір.`;
+    try {
+      const explanation = await provider.chat(settings, chatMessages([], prompt, lang, 'simple'), {
+        temperature: Math.min(settings.temperature, 0.4), maxTokens: 500
+      });
+      return sendJson(res, 200, { ok: true, explanation: String(explanation).trim() });
+    } catch (err) {
+      return sendError(res, err.status || 502, err.message || 'AI қатесі');
     }
   }
 

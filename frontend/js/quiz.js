@@ -52,6 +52,9 @@
   let currentTopic = '';
   let currentGrade = null;
 
+  const preset = new URLSearchParams(location.search);
+  const presetTopic = String(preset.get('topic') || '').trim();
+
   function setMsg(text) {
     if (msgEl) msgEl.textContent = text || '';
   }
@@ -173,15 +176,15 @@
       resultBreakdownEl.innerHTML = answers
         .map(
           (item, i) => `
-          <span class="badge ${item.correct ? 'badge-green' : 'badge-rose'}">
-            ${i + 1}. ${item.correct ? '✓' : '✕'}
-          </span>`
+          <button class="badge ${item.correct ? 'badge-green' : 'badge-rose'}" type="button" data-explain="${i}" ${item.correct ? 'disabled' : ''}>
+            ${i + 1}. ${item.correct ? '✓' : 'Неге қате?'}
+          </button>`
         )
         .join('');
     }
 
     // серверге сақтау
-    API.saveQuiz({ score, total, grade: currentGrade, subject: currentSubject, topic: currentTopic })
+    API.saveQuiz({ score, total, grade: currentGrade, subject: currentSubject, topic: currentTopic, answers })
       .then((res) => {
         if (res && res.progress) Shell.progress = res.progress;
       })
@@ -196,7 +199,13 @@
 
     const item = questions[index];
     const isCorrect = selected === item.correct;
-    answers.push({ selected, correct: isCorrect });
+    answers.push({
+      selected,
+      correct: isCorrect,
+      correctIndex: item.correct,
+      question: item.q,
+      options: item.options
+    });
     if (isCorrect) score += 1;
 
     if (index < questions.length - 1) {
@@ -221,6 +230,32 @@
 
   if (nextBtn) nextBtn.addEventListener('click', next);
   if (retryBtn) retryBtn.addEventListener('click', restart);
+
+  if (resultBreakdownEl) resultBreakdownEl.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-explain]');
+    if (!button || button.disabled) return;
+    const item = answers[Number(button.dataset.explain)];
+    if (!item) return;
+    button.disabled = true;
+    button.textContent = 'Түсіндіріп жатыр…';
+    try {
+      const data = await API.explainQuiz({
+        question: item.question,
+        selected: item.options[item.selected] || '',
+        correct: item.options[item.correctIndex] || '',
+        topic: currentTopic,
+        lang: 'kk'
+      });
+      const box = document.createElement('p');
+      box.className = 'quiz-explanation';
+      box.textContent = data.explanation;
+      button.insertAdjacentElement('afterend', box);
+      button.textContent = 'Түсіндірілді';
+    } catch (err) {
+      button.disabled = false;
+      button.textContent = 'Қайталап көру';
+    }
+  });
 
   function chooseSubject(subject) {
     currentSubject = subject.name;
@@ -279,6 +314,16 @@
       button.addEventListener('click', () => chooseGrade(grade));
       gradesEl.appendChild(button);
     });
+  }
+
+  if (presetTopic && topicsWrapEl && startBtn) {
+    currentGrade = 9;
+    currentSubject = String(preset.get('subject') || 'Жалпы білім');
+    currentTopic = presetTopic;
+    topicsWrapEl.classList.remove('hidden');
+    if (topicsTitleEl) topicsTitleEl.textContent = `Конспекттен алынған тақырып`;
+    if (topicsEl) topicsEl.innerHTML = `<p class="note-value">${UiKit.escapeHtml(presetTopic)}</p>`;
+    startBtn.disabled = false;
   }
 
   if (startBtn) startBtn.addEventListener('click', loadQuestions);

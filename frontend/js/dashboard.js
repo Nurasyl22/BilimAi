@@ -62,6 +62,25 @@
   function render(progress) {
     renderStats(progress);
     renderRecent(progress);
+    const goals = { dailyMinutes: 20, weeklyTests: 3, ...(progress && progress.goals || {}) };
+    const quizzes = (progress && progress.quizzes) || [];
+    const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    const weekly = quizzes.filter((item) => Date.parse(item.date) >= since);
+    const goalBadge = $('dashboardGoalBadge');
+    const planTitle = $('dashboardPlanTitle');
+    const planText = $('dashboardPlanText');
+    const planLink = $('dashboardPlanLink');
+    if (goalBadge) goalBadge.textContent = `${weekly.length}/${goals.weeklyTests} тест`;
+    const mistakes = Array.isArray(progress && progress.mistakes) ? progress.mistakes : [];
+    if (mistakes.length) {
+      const mistake = mistakes[0];
+      if (planTitle) planTitle.textContent = 'Қате сұрақты қайтала';
+      if (planText) planText.textContent = `${mistake.subject || 'Пән'} · ${mistake.topic || 'Тақырып'} бойынша біліміңді бекіт.`;
+      if (planLink) planLink.href = `quiz.html?topic=${encodeURIComponent(mistake.topic || '')}&subject=${encodeURIComponent(mistake.subject || '')}`;
+    } else if (weekly.length >= goals.weeklyTests) {
+      if (planTitle) planTitle.textContent = 'Апталық мақсатың орындалды';
+      if (planText) planText.textContent = 'Жақсы нәтиже! Келесі тақырыпты таңдап жалғастыр.';
+    }
   }
 
   (async function boot() {
