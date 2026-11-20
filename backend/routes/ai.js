@@ -3,9 +3,9 @@
 /**
  * AI маршруттары.
  *
- *  GET   /api/ai/settings    — баптауларды оқу (кілтсіз, mask-пен)   [admin]
- *  PATCH /api/ai/settings    — баптауларды сақтау                   [admin]
- *  POST  /api/ai/test        — байланысты тексеру (шағын ping)      [admin]
+ *  GET   /api/ai/settings    — баптауларды оқу (кілтсіз, mask-пен)   [ADMIN_GMAIL]
+ *  PATCH /api/ai/settings    — баптауларды сақтау                   [ADMIN_GMAIL]
+ *  POST  /api/ai/test        — байланысты тексеру (шағын ping)      [ADMIN_GMAIL]
  *  POST  /api/ai/chat        — AI мұғалім чаты (SSE ағыны)          [кез келген кірген]
  *  POST  /api/ai/notes       — конспект JSON                        [кез келген кірген]
  *  POST  /api/ai/quiz        — тест сұрақтары JSON                  [кез келген кірген]
@@ -17,7 +17,7 @@
 const { loadDb, saveDb } = require('../lib/store');
 const aiSettings = require('../lib/ai-settings');
 const provider = require('../lib/ai-provider');
-const { sendJson, sendError, readBody } = require('../lib/utils');
+const { sendJson, sendError, readBody, isAdminEmail } = require('../lib/utils');
 const { getSession, parseCookies, SESSION_COOKIE } = require('../lib/auth');
 
 /* ------------------------------------------------------------ көмекші */
@@ -89,10 +89,10 @@ async function handleAiRoutes(req, res, url) {
   const settings = aiSettings.get(db);
   const missing = provider.missingFields(settings);
 
-  /* ---------------------------------------------- баптаулар (тек admin) */
+  /* ----------------------------------- баптаулар (тек ADMIN_GMAIL email) */
   const isAdminRoute = pathname === '/api/ai/settings' || pathname === '/api/ai/test';
-  if (isAdminRoute && (user.user.role || 'student') !== 'admin') {
-    return sendError(res, 403, 'Бұл бөлім тек әкімшіге арналған.');
+  if (isAdminRoute && !isAdminEmail(user.user.email)) {
+    return sendError(res, 403, 'Бұл бөлім тек әкімші email-іне арналған.');
   }
 
   if (pathname === '/api/ai/settings' && method === 'GET') {

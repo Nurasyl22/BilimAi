@@ -62,6 +62,24 @@ function normalizeEmail(value) {
   return String(value || '').trim().toLowerCase();
 }
 
+/**
+ * Әкімші анықтау — ТЕК email арқылы.
+ * `ADMIN_GMAIL` орта айнымалысында әкімші email-дері тұрады (үтірмен бөлуге
+ * болады). Рөл өрісі (`role`) енді еш жерде қолданылмайды.
+ */
+function adminEmails() {
+  return String(process.env.ADMIN_GMAIL || '')
+    .split(/[\s,;]+/)
+    .map((value) => normalizeEmail(value))
+    .filter(Boolean);
+}
+
+function isAdminEmail(email) {
+  const list = adminEmails();
+  if (!list.length) return false;
+  return list.includes(normalizeEmail(email));
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
 
 function validateRegistration({ name, email, password }) {
@@ -113,8 +131,7 @@ function publicUser(user) {
     language: user.language || 'kk',
     avatarColor: user.avatarColor || 'blue',
     initials: initials || 'О',
-    createdAt: user.createdAt,
-    role: user.role || 'student'
+    createdAt: user.createdAt
   };
 }
 
@@ -123,6 +140,8 @@ module.exports = {
   sendError,
   readBody,
   normalizeEmail,
+  adminEmails,
+  isAdminEmail,
   validateRegistration,
   baseProgress,
   publicUser

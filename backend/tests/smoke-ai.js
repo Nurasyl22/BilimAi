@@ -5,7 +5,7 @@
  * OpenAI-үйлесімді mock-сервер қолданылады (SSE ағынымен).
  *
  * Тексеріледі:
- *   • баптаулар тек әкімшіге ашық (student → 403);
+ *   • баптаулар тек ADMIN_GMAIL email-іне ашық (басқа → 403);
  *   • API кілті дерекқорда тек шифрланған түрде сақталады;
  *   • GET/PATCH /api/ai/settings + кілт хинті;
  *   • POST /api/ai/test — mock-серверге ping;
@@ -193,10 +193,11 @@ function sseDeltas(text) {
   const studentCookie = cookieOf(reg);
   ok('оқушы тіркелді');
 
-  /* 2. оқушыға баптаулар жабық */
+  /* 2. оқушыға баптаулар жабық (оқушыны тіркегенше ADMIN_GMAIL бос тұруы керек) */
+  delete process.env.ADMIN_GMAIL;
   const forbidden = await request(port, 'GET', '/api/ai/settings', { cookie: studentCookie });
   assert.strictEqual(forbidden.status, 403);
-  ok('баптаулар student үшін → 403');
+  ok('баптаулар әкімші email-сіз кез келгенге → 403');
 
   /* 3. бапталмаған кезде чат → 503 AI_NOT_CONFIGURED */
   const notConfigured = await request(port, 'POST', '/api/ai/chat', {
@@ -207,15 +208,21 @@ function sseDeltas(text) {
   assert.strictEqual(notConfigured.json.code, 'AI_NOT_CONFIGURED');
   ok('бапталмаған чат → 503 AI_NOT_CONFIGURED');
 
-  /* 4. әкімші тіркеледі және рөл көтеріледі */
+  /* 3b. сессияда isAdmin=false */
+  const sessStudent = await request(port, 'GET', '/api/auth/session', { cookie: studentCookie });
+  assert.strictEqual(sessStudent.json.isAdmin, false);
+  ok('оқушы сессиясында isAdmin=false');
+
+  /* 4. әкімші тіркеледі — email ADMIN_GMAIL-де тұрады (рөл ұғымы жоқ) */
   const adminEmail = `ai-admin+${Date.now()}@test.kz`;
+  process.env.ADMIN_GMAIL = adminEmail;
   const regAdmin = await request(port, 'POST', '/api/auth/register', {
     body: { name: 'AI Admin', email: adminEmail, password: 'secret123', language: 'kk' }
   });
   assert.strictEqual(regAdmin.status, 201);
   const adminCookie = cookieOf(regAdmin);
-  memDb.users.find((u) => u.email === adminEmail).role = 'admin';
-  ok('әкімші тіркелді (role=admin)');
+  assert.strictEqual(regAdmin.json.isAdmin, true, 'register жауабында isAdmin=true болуы керек');
+  ok('әкімші тіркелді (ADMIN_GMAIL арқылы, рөлсіз)');
 
   /* 5. әкімші баптауларды сақтайды — API кілтімен */
   const saved = await request(port, 'PATCH', '/api/ai/settings', {
@@ -306,7 +313,8 @@ function sseDeltas(text) {
 
   await new Promise((resolve) => server.close(resolve));
   mockAi.close();
-  console.log(`\nAI SMOKE OK: ${passed}/12 өтті`);
+  delete process.env.ADMIN_GMAIL;
+  console.log(`\nAI SMOKE OK: ${passed}/13 өтті`);
   process.exit(0);
 })().catch((err) => {
   console.error('\nAI SMOKE FAIL:', err.message);

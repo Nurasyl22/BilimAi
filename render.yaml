@@ -13,6 +13,8 @@ services:
     envVars:
       - key: DATABASE_URL
         sync: false        # мәнді Render Dashboard-та қолмен енгізесіз (құпия)
+      - key: ADMIN_GMAIL
+        sync: false        # әкімші email-і: FFF@example.com түрінде Render-де енгізесіз
       - key: NODE_ENV
         value: production
       - key: COOKIE_SECURE

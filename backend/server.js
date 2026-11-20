@@ -20,6 +20,7 @@ const path = require('path');
 
 const store = require('./lib/store');
 const { SESSION_COOKIE, getSession, parseCookies } = require('./lib/auth');
+const { adminEmails } = require('./lib/utils');
 const { handleApi } = require('./routes/api');
 const { handleAiRoutes } = require('./routes/ai');
 
@@ -336,6 +337,13 @@ async function start() {
   console.log(`  Кіру:     ${base}/login.html`);
   console.log(`  Health:   ${base}/health`);
   console.log(`  Дерекқор: PostgreSQL (app_state)`);
+
+  const admins = adminEmails();
+  if (admins.length) {
+    console.log(`  Әкімші email: ${admins.join(', ')}`);
+  } else {
+    console.log(`  Әкімші email: ОРНАТЫЛМАҒАН (ADMIN_GMAIL) — «AI баптаулары» беті ешкімге ашылмайды`);
+  }
 
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {

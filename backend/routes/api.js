@@ -34,6 +34,7 @@ const {
   sendError,
   readBody,
   normalizeEmail,
+  isAdminEmail,
   validateRegistration,
   baseProgress,
   publicUser
@@ -110,7 +111,6 @@ async function handleApi(req, res, url) {
       bio: '',
       language: ['kk', 'ru', 'en'].includes(body.language) ? body.language : 'kk',
       avatarColor: AVATAR_COLORS[db.users.length % AVATAR_COLORS.length],
-      role: 'student',
       createdAt: new Date().toISOString(),
       lastLoginAt: new Date().toISOString()
     };
@@ -121,7 +121,7 @@ async function handleApi(req, res, url) {
 
     const { token, ttl } = await createSession(user.id, true);
     res.setHeader('Set-Cookie', sessionCookie(token, ttl, req));
-    return sendJson(res, 201, { ok: true, user: publicUser(user), progress: db.progress[user.id] });
+    return sendJson(res, 201, { ok: true, user: publicUser(user), isAdmin: isAdminEmail(user.email), progress: db.progress[user.id] });
   }
 
   /* --------------------------------------------------- auth: login */
@@ -144,7 +144,7 @@ async function handleApi(req, res, url) {
 
     const { token, ttl } = await createSession(user.id, remember);
     res.setHeader('Set-Cookie', sessionCookie(token, ttl, req));
-    return sendJson(res, 200, { ok: true, user: publicUser(user), progress: db.progress[user.id] });
+    return sendJson(res, 200, { ok: true, user: publicUser(user), isAdmin: isAdminEmail(user.email), progress: db.progress[user.id] });
   }
 
   /* -------------------------------------------------- auth: logout */
@@ -163,6 +163,7 @@ async function handleApi(req, res, url) {
       ok: true,
       authenticated: true,
       user: publicUser(found.user),
+      isAdmin: isAdminEmail(found.user.email),
       progress
     });
   }

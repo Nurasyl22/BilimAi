@@ -134,8 +134,8 @@
     const session = await Shell.init('aisettings');
     if (!session) return;
 
-    // бет тек әкімшіге: басқа рөлдерді басты бетке жібереміз
-    if ((session.user.role || 'student') !== 'admin') {
+    // бет тек әкімші email-іне: сервер шешеді (isAdmin), басқаларды басты бетке жібереміз
+    if (!session.isAdmin) {
       location.replace('dashboard.html');
       return;
     }

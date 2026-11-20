@@ -174,6 +174,7 @@
   const Shell = {
     user: null,
     progress: null,
+    isAdmin: false,
     pageKey: '',
     /** Беттер тіл ауысқанда динамикалық мәтінді қайта салу үшін орнатады. */
     onRefresh: null,
@@ -195,6 +196,7 @@
       }
       this.user = session.user;
       this.progress = session.progress;
+      this.isAdmin = Boolean(session.isAdmin);
 
       // тіл: бұл құрылғыда таңдалған тіл басым
       let lang = null;
@@ -247,8 +249,8 @@
               if (item.section) {
                 return `<div class="nav-section" data-i18n="${item.section}">${I18n.t(item.section)}</div>`;
               }
-              // AI баптаулары — тек әкімшіге көрінеді
-              if (item.adminOnly && (user.role || 'student') !== 'admin') return '';
+              // AI баптаулары — тек әкімші email-іне көрінеді (сервер шешеді)
+              if (item.adminOnly && !this.isAdmin) return '';
               const active = item.key === this.pageKey ? ' active' : '';
               const current = item.key === this.pageKey ? ' aria-current="page"' : '';
               return `<a class="nav-item${active}" href="${item.href}"${current}>
@@ -267,7 +269,7 @@
               <span class="avatar avatar-${escapeHtml(user.avatarColor)}">${escapeHtml(user.initials)}</span>
               <span class="profile-mini-text">
                 <strong>${escapeHtml(user.name)}</strong>
-                <small data-i18n="profile.role.student">${I18n.t('profile.role.student')}</small>
+                <small data-i18n="${this.isAdmin ? 'profile.role.admin' : 'profile.role.student'}">${I18n.t(this.isAdmin ? 'profile.role.admin' : 'profile.role.student')}</small>
               </span>
             </a>
             <button class="logout-btn" type="button" id="logoutBtn" data-i18n-title="common.logout" title="${I18n.t('common.logout')}">
