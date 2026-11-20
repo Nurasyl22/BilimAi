@@ -292,6 +292,13 @@ async function handleApi(req, res, url) {
     if (!Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0 || score > total) {
       return sendError(res, 400, 'Тест нәтижесі дұрыс емес.');
     }
+    const hasMeta = body.grade !== undefined || body.subject !== undefined || body.topic !== undefined;
+    const grade = Number(body.grade);
+    const subject = String(body.subject || '').trim().slice(0, 80);
+    const topic = String(body.topic || '').trim().slice(0, 180);
+    if (hasMeta && (!Number.isInteger(grade) || grade < 5 || grade > 11 || !subject || !topic)) {
+      return sendError(res, 400, 'Тесттің сыныбы, пәні немесе тақырыбы көрсетілмеген.');
+    }
 
     const db2 = loadDb();
     const progress = await getProgress(db2, found.user.id);
@@ -301,6 +308,9 @@ async function handleApi(req, res, url) {
       score,
       total,
       percent,
+      grade: hasMeta ? grade : null,
+      subject: subject || 'Жалпы тест',
+      topic: topic || 'Тақырып көрсетілмеген',
       date: new Date().toISOString()
     };
     progress.quizzes.unshift(entry);

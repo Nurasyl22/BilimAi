@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <title>BilimAI — Тест</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-intro">
+          <div>
+            <h1 data-i18n="nav.quiz">Тест</h1>
+            <p data-i18n="topbar.quiz.sub">Біліміңді тексер</p>
+          </div>
+        </div>
+
+        <div class="quiz-wrap">
+          <section class="card quiz-setup" id="quizSetup" aria-labelledby="quizSetupTitle">
+            <div class="quiz-setup-head">
+              <span class="eyebrow">9-СЫНЫП</span>
+              <h2 id="quizSetupTitle">Пәнді таңда</h2>
+              <p>Пәнді таңдап, бөлімдер тізімінен тақырып таңда.</p>
+            </div>
+            <div class="quiz-subjects" id="quizSubjects" aria-label="Пәндер"></div>
+            <section class="quiz-topics-wrap hidden" id="quizTopicsWrap" aria-live="polite">
+              <h3 id="quizTopicsTitle">Тақырыптар</h3>
+              <div class="quiz-topics" id="quizTopics"></div>
+              <button class="btn btn-primary" id="startTopicQuiz" type="button" disabled>15 сұрақтық тестті бастау</button>
+            </section>
+          </section>
+
+          <section class="card quiz-card hidden" id="quizCard" aria-labelledby="quizQuestionLabel">
+            <div class="quiz-head">
+              <span class="quiz-topic" id="quizTopicLabel">—</span>
+              <span class="quiz-count" id="quizCounter">1 / 5</span>
+            </div>
+
+            <div class="quiz-bar" aria-hidden="true"><span id="quizProgressBar"></span></div>
+
+            <h2 class="quiz-question" id="quizQuestionLabel" aria-live="polite">—</h2>
+
+            <div class="answers" id="quizAnswers" role="group" aria-label="Жауаптар"></div>
+
+            <div class="quiz-actions">
+              <div class="message-box" id="quizMsg" role="status" aria-live="polite"></div>
+              <button class="btn btn-primary" type="button" id="nextQuestion" disabled>
+                <span data-i18n="quiz.next">Келесі сұрақ</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="card quiz-result hidden" id="quizResult" aria-live="polite">
+            <div class="result-emoji" id="resultEmoji" aria-hidden="true">🎉</div>
+            <div class="result-score" id="resultScore">0%</div>
+            <p class="result-caption" id="resultCaption">—</p>
+            <p class="result-caption" id="resultSaved" data-i18n="quiz.result.saved">Нәтиже профиліңе сақталды</p>
+
+            <div class="result-breakdown" id="resultBreakdown"></div>
+
+            <div class="result-actions">
+              <button class="btn btn-primary" type="button" id="retryQuiz" data-i18n="quiz.result.again">Қайта тапсыру</button>
+              <a class="btn" href="dashboard.html" data-i18n="quiz.result.dashboard">Басты бетке</a>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/grade9-topics.js"></script>
+  <script src="js/quiz.js"></script>
+</body>
+</html>

@@ -55,12 +55,17 @@
     historyEl.innerHTML = quizzes
       .map((item) => {
         const percent = Number(item.percent) || 0;
+        const grade = Number(item.grade);
+        const subject = item.subject ? UiKit.escapeHtml(item.subject) : 'Жалпы тест';
+        const topic = item.topic ? UiKit.escapeHtml(item.topic) : 'Тақырып көрсетілмеген';
+        const level = grade >= 5 && grade <= 11 ? `${grade}-сынып` : '—';
         return `
           <div class="history-item">
             <span class="history-medal" aria-hidden="true">${medalFor(percent)}</span>
             <div class="history-main">
-              <strong>${UiKit.escapeHtml(I18n.t('progress.history.row'))} · ${item.score}/${item.total}</strong>
-              <small>${UiKit.escapeHtml(UiKit.formatDate(item.date))} · ${UiKit.escapeHtml(UiKit.formatTime(item.date))}</small>
+              <div class="history-title"><strong>${subject}</strong><span class="history-grade">${level}</span></div>
+              <p class="history-topic">${topic}</p>
+              <small>${UiKit.escapeHtml(UiKit.formatDate(item.date))} · ${UiKit.escapeHtml(UiKit.formatTime(item.date))} · ${item.score}/${item.total} дұрыс жауап</small>
               <div class="progress-bar"><span style="width:${percent}%"></span></div>
             </div>
             <span class="history-score">${percent}%</span>

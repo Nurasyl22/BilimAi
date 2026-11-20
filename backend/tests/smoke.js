@@ -158,9 +158,12 @@ function cookieOf(res) {
   /* 9. прогресс сақтау */
   const quiz = await request(addr.port, 'POST', '/api/progress', {
     cookie: authCookie,
-    body: { score: 8, total: 10 }
+    body: { score: 8, total: 10, grade: 9, subject: 'Физика', topic: 'Ньютон заңдары' }
   });
   assert.strictEqual(quiz.status, 201);
+  assert.strictEqual(quiz.json.entry.grade, 9);
+  assert.strictEqual(quiz.json.entry.subject, 'Физика');
+  assert.strictEqual(quiz.json.entry.topic, 'Ньютон заңдары');
   assert.strictEqual(quiz.json.progress.quizzes.length, 1);
   assert.strictEqual(quiz.json.progress.points, 80);
   ok('progress POST 201 (points=80)');

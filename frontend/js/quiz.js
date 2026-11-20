@@ -17,6 +17,7 @@
 
 (function () {
   const QUIZ_COUNT = 15;
+  const gradesEl = document.getElementById('quizGrades');
   const subjectsEl = document.getElementById('quizSubjects');
   const topicsWrapEl = document.getElementById('quizTopicsWrap');
   const topicsTitleEl = document.getElementById('quizTopicsTitle');
@@ -49,6 +50,7 @@
   let loading = false;
   let currentSubject = null;
   let currentTopic = '';
+  let currentGrade = null;
 
   function setMsg(text) {
     if (msgEl) msgEl.textContent = text || '';
@@ -76,7 +78,7 @@
     setMsg(I18n.t('quiz.loading'));
 
     try {
-      const data = await API.generateQuiz({ topic: currentTopic, subject: currentSubject, grade: 9, count: QUIZ_COUNT, lang: 'kk' });
+      const data = await API.generateQuiz({ topic: currentTopic, subject: currentSubject, grade: currentGrade, count: QUIZ_COUNT, lang: 'kk' });
       questions = data.questions || [];
       if (!questions.length) throw new Error(I18n.t('tutor.error'));
       if (questions.length !== QUIZ_COUNT) throw new Error('15 сұрақ толық жасалмады. Қайталап бастаңыз.');
@@ -179,7 +181,7 @@
     }
 
     // серверге сақтау
-    API.saveQuiz({ score, total })
+    API.saveQuiz({ score, total, grade: currentGrade, subject: currentSubject, topic: currentTopic })
       .then((res) => {
         if (res && res.progress) Shell.progress = res.progress;
       })
@@ -224,7 +226,7 @@
     currentSubject = subject.name;
     currentTopic = '';
     if (topicsWrapEl) topicsWrapEl.classList.remove('hidden');
-    if (topicsTitleEl) topicsTitleEl.textContent = `${subject.name} · 9-сынып тақырыптары`;
+    if (topicsTitleEl) topicsTitleEl.textContent = `${subject.name} · ${currentGrade}-сынып тақырыптары`;
     if (startBtn) startBtn.disabled = true;
     if (subjectsEl) subjectsEl.querySelectorAll('.quiz-subject').forEach((button) => {
       button.classList.toggle('is-selected', button.dataset.subject === subject.name);
@@ -245,8 +247,18 @@
     });
   }
 
-  if (subjectsEl) {
-    window.GRADE9_TOPICS.forEach((subject) => {
+  function chooseGrade(grade) {
+    currentGrade = grade;
+    currentSubject = null;
+    currentTopic = '';
+    if (topicsWrapEl) topicsWrapEl.classList.add('hidden');
+    if (startBtn) startBtn.disabled = true;
+    if (gradesEl) gradesEl.querySelectorAll('.quiz-grade').forEach((button) => {
+      button.classList.toggle('is-selected', Number(button.dataset.grade) === grade);
+    });
+    if (!subjectsEl) return;
+    subjectsEl.innerHTML = '';
+    (window.GRADE_TOPICS[grade] || []).forEach((subject) => {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'quiz-subject';
@@ -254,6 +266,18 @@
       button.innerHTML = `<strong>${UiKit.escapeHtml(subject.name)}</strong><small>${subject.topics.length} тақырып</small>`;
       button.addEventListener('click', () => chooseSubject(subject));
       subjectsEl.appendChild(button);
+    });
+  }
+
+  if (gradesEl) {
+    Object.keys(window.GRADE_TOPICS).map(Number).sort((a, b) => a - b).forEach((grade) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'quiz-grade';
+      button.dataset.grade = String(grade);
+      button.textContent = `${grade}-сынып`;
+      button.addEventListener('click', () => chooseGrade(grade));
+      gradesEl.appendChild(button);
     });
   }
 
