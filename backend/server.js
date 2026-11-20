@@ -19,6 +19,7 @@ const path = require('path');
 const { loadDb } = require('./lib/store');
 const { SESSION_COOKIE, getSession, parseCookies } = require('./lib/auth');
 const { handleApi } = require('./routes/api');
+const { redirectToHttps, applySecurityHeaders } = require('./lib/security');
 
 const PORT = Number(process.env.PORT || 4173);
 // Bind to all interfaces by default so hosting platforms (Render, Railway,
@@ -122,6 +123,13 @@ function parseRequestUrl(req) {
 async function requestHandler(req, res) {
   const { pathname, search } = parseRequestUrl(req);
   const query = new URLSearchParams(search);
+
+  /* --------------------------------------------------- HTTPS + headers */
+  // Both run before anything else: an http:// request is bounced to https://
+  // (308, so the method and body survive) and every response — API, page,
+  // asset, error — carries the hardening headers.
+  if (redirectToHttps(req, res, pathname)) return;
+  applySecurityHeaders(req, res);
 
   /* ------------------------------------------------------------ API */
   if (pathname.startsWith('/api/')) {

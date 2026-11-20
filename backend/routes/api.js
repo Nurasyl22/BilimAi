@@ -38,6 +38,7 @@ const {
   baseProgress,
   publicUser
 } = require('../lib/utils');
+const { isSecureRequest } = require('../lib/security');
 
 const AVATAR_COLORS = ['blue', 'violet', 'green', 'orange'];
 const NOT_SIGNED_IN = 'Алдымен аккаунтыңа кір.';
@@ -50,29 +51,29 @@ function getProgress(db, userId) {
   return db.progress[userId];
 }
 
-function sessionCookie(token, ttl) {
+/**
+ * Session cookie.
+ *
+ * `Secure` is set whenever the browser spoke HTTPS — including behind Render's
+ * proxy, where the app itself sees plain HTTP and only x-forwarded-proto says
+ * otherwise. Passing `req` matters: without it the check always said "not
+ * https", the flag was dropped, and the session cookie travelled on http:// as
+ * well.
+ */
+function sessionCookie(req, token, ttl) {
   return serializeCookie(SESSION_COOKIE, token, {
     maxAge: ttl,
     expires: Date.now() + ttl,
-    secure: isHttpsRequest()
+    secure: isSecureRequest(req)
   });
 }
 
 function clearCookie(req) {
-  return serializeCookie(SESSION_COOKIE, '', { maxAge: 0, expires: 0, secure: isHttpsRequest(req) });
-}
-
-/**
- * Behind Render's proxy the app sees plain HTTP, but the browser spoke HTTPS.
- * x-forwarded-proto tells us which. Sharing the check keeps Set-Cookie and the
- * clearing cookie consistent — otherwise a Secure cookie can never be removed
- * over plain HTTP and the user stays "logged in" to a dead session.
- */
-function isHttpsRequest(req) {
-  if (!req || !req.headers) return false;
-  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-  if (proto) return proto === 'https';
-  return Boolean(req.socket && req.socket.encrypted);
+  return serializeCookie(SESSION_COOKIE, '', {
+    maxAge: 0,
+    expires: 0,
+    secure: isSecureRequest(req)
+  });
 }
 
 function currentToken(req) {
@@ -124,7 +125,7 @@ async function handleApi(req, res, url) {
     saveDb();
 
     const { token, ttl } = createSession(user.id, true);
-    res.setHeader('Set-Cookie', sessionCookie(token, ttl));
+    res.setHeader('Set-Cookie', sessionCookie(req, token, ttl));
     return sendJson(res, 201, { ok: true, user: publicUser(user), progress: db.progress[user.id] });
   }
 
@@ -147,14 +148,14 @@ async function handleApi(req, res, url) {
     saveDb();
 
     const { token, ttl } = createSession(user.id, remember);
-    res.setHeader('Set-Cookie', sessionCookie(token, ttl));
+    res.setHeader('Set-Cookie', sessionCookie(req, token, ttl));
     return sendJson(res, 200, { ok: true, user: publicUser(user), progress: db.progress[user.id] });
   }
 
   /* -------------------------------------------------- auth: logout */
   if (pathname === '/api/auth/logout' && method === 'POST') {
     destroySession(currentToken(req));
-    res.setHeader('Set-Cookie', clearCookie());
+    res.setHeader('Set-Cookie', clearCookie(req));
     return sendJson(res, 200, { ok: true });
   }
 
