@@ -38,7 +38,12 @@ function verifyPassword(password, stored) {
 
 /* ---------------- sessions ---------------- */
 
-function createSession(userId, remember) {
+/**
+ * Жаңа сессия жасайды және оны дерекқорға жазады.
+ * (async — қайтарар алдында жазу аяқталатынына кепілдік береді,
+ * әйтпесе контейнер қайта қосылғанда жаңа кіру «жоғалады».)
+ */
+async function createSession(userId, remember) {
   const db = loadDb();
   const token = crypto.randomBytes(32).toString('hex');
   const ttl = remember ? REMEMBER_TTL_MS : SESSION_TTL_MS;
@@ -48,7 +53,7 @@ function createSession(userId, remember) {
     expiresAt: new Date(Date.now() + ttl).toISOString()
   };
   pruneSessions(db);
-  saveDb();
+  await saveDb();
   return { token, ttl };
 }
 
@@ -61,6 +66,11 @@ function pruneSessions(db) {
   }
 }
 
+/**
+ * Cookie бойынша сессияны оқиды. Мұнда жазу (үлкеген сессияны өшіру)
+ * кезекке қойылады және күтілмейді: бет күзетшісі осы функцияны әр
+ * сұраныста синхронды шақырады.
+ */
 function getSession(token) {
   if (!token) return null;
   const db = loadDb();
@@ -76,12 +86,13 @@ function getSession(token) {
   return { token, session, user };
 }
 
-function destroySession(token) {
+/** Сессияны өшіреді және өзгерісті дерекқорға жазады. */
+async function destroySession(token) {
   if (!token) return;
   const db = loadDb();
   if (db.sessions[token]) {
     delete db.sessions[token];
-    saveDb();
+    await saveDb();
   }
 }
 

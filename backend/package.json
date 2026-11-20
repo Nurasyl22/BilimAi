@@ -1,14 +1,17 @@
 {
   "name": "bilimai-backend",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "BilimAI backend — sessions, accounts, profile and progress API (zero runtime dependencies)",
+  "description": "BilimAI backend — sessions, accounts, profile and progress API (PostgreSQL-backed, zero other dependencies)",
   "main": "server.js",
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "start": "node server.js",
-    "dev": "node server.js"
+    "import-db": "node tools/import-db.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

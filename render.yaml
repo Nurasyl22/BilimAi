@@ -1,41 +1,19 @@
-# Render blueprint for BilimAI.
-#
-# The two settings that made an earlier deploy hang were:
-#   * buildCommand was `npm start`, which launches the long-running server
-#     instead of finishing — the build phase then never completes.
-#   * the server bound to 127.0.0.1, so Render's port probe got no answer.
-# Both are pinned correctly here, so a new service gets them right from the
-# start.
-#
-# HTTPS: Render terminates TLS at its proxy and always serves the public URL
-# over https://, forwarding plain HTTP to the app together with
-# `x-forwarded-proto: https`. The app trusts that header (lib/security.js), so:
-#   * the session cookie is issued with Secure,
-#   * HSTS is sent for a year,
-#   * any plain-http request is answered with a 308 to https://.
-# No certificate handling belongs in the app itself.
+# BilimAI — Render Blueprint
+# Репозиторийде осы файл болғанда Render-де «New → Blueprint» жеткілікті:
+# сервис баптаулары өздігінен қолданылады, тек DATABASE_URL сұралады.
+
 services:
   - type: web
     name: bilimai
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm install --omit=dev
+    buildCommand: npm install
     startCommand: npm start
-    healthCheckPath: /api/health
-    autoDeploy: true
+    healthCheckPath: /health
     envVars:
-      - key: NODE_VERSION
-        value: "22"
-      - key: HOST
-        value: "0.0.0.0"
-      # Render injects PORT itself; the server already reads process.env.PORT.
-      #
-      # Only the hostnames this app answers on may be used to build an https://
-      # redirect. Blank would mean "accept any Host header"; pinning it makes a
-      # forged Host an open-redirect attempt that simply gets no redirect.
-      - key: APP_HOSTS
-        value: "bilimai.onrender.com"
-      # Leave unset in production. FORCE_HTTPS=0 is the local escape hatch.
-      # - key: FORCE_HTTPS
-      #   value: "0"
+      - key: DATABASE_URL
+        sync: false        # мәнді Render Dashboard-та қолмен енгізесіз (құпия)
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"

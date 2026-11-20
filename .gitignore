@@ -1,17 +1,20 @@
-# Dependencies — Render runs `npm install` itself; committing node_modules
-# bloats the repo and ships binaries for the wrong platform.
-node_modules/
-npm-debug.log*
-
-# Local runtime data. Render's filesystem is ephemeral anyway, so a committed
-# db.json would only resurrect stale accounts (and their password hashes) on
-# every deploy. Seeded data belongs in code, live data belongs in a real DB.
-backend/data/db.json.tmp
+# Пайдаланушы деректері мен сессия токендері — репозиторийге кірмейді
+# (деректер Neon PostgreSQL-де; бұл файл — тек жергілікті көшірме/import көзі)
+backend/data/db.json
 backend/data/*.tmp
 
-# Editor / OS noise
-.vscode/
-.idea/
+# Құпиялар — тек платформаның Environment бөлімінде
+.env
+.env.*
+!.env.example
+
+node_modules/
+backend/node_modules/
+
+*.log
+
+.DS_Store
 Thumbs.db
 desktop.ini
-.DS_Store
+
+*.tmp

@@ -1,39 +1,48 @@
 'use strict';
 
 /**
- * BilimAI backend — a zero-dependency Node HTTP server.
+ * BilimAI backend — zero-dependency Node HTTP server.
  *
- * Responsibilities
- *  1. Serves the static frontend from ../frontend
- *  2. Guards every page: if there is no valid session cookie the request is
- *     redirected to /login.html (assets and the login/register pages are public)
- *  3. Exposes the /api/* routes from ./routes/api.js
+ * Бұл сервер тек хостингте істейді (Render / Railway / Fly.io / Docker):
  *
- * Start with:  node server.js      (or: npm start)
+ *  1. `frontend/` бумасын өзі береді — бөлек static хостинг керек емес;
+ *  2. әр бетті күзетеді: сессия cookie-сі жоқ сұраныс /login.html-ге барады
+ *     (активтер мен кіру/тіркелу беттері ашық);
+ *  3. `./routes/api.js` ішіндегі /api/* маршруттарын орындайды;
+ *  4. деректі PostgreSQL-де (Neon) сақтайды — сервердің дискісіне емес.
+ *
+ * Іске қосу: платформа `npm start` шақырады, PORT/DATABASE_URL ортадан келеді.
  */
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const { loadDb } = require('./lib/store');
+const store = require('./lib/store');
 const { SESSION_COOKIE, getSession, parseCookies } = require('./lib/auth');
 const { handleApi } = require('./routes/api');
-const { redirectToHttps, applySecurityHeaders } = require('./lib/security');
 
-const PORT = Number(process.env.PORT || 4173);
-// Bind to all interfaces by default so hosting platforms (Render, Railway,
-// Fly.io, Docker) can reach the port from outside the container. A hard-coded
-// 127.0.0.1 makes the service visible only to itself, so the platform's port
-// scan never succeeds and the deploy hangs. Override with HOST=127.0.0.1 when
-// you deliberately want a local-only server.
+const rawPort = Number(process.env.PORT);
+const PORT = Number.isInteger(rawPort) && rawPort > 0 && rawPort < 65536 ? rawPort : 8080;
+
+/**
+ * Контейнер сыртынан қосылу үшін әр интерфейске тыңдау міндетті.
+ * Егер тек 127.0.0.1-ге тыңдасақ, процесс «іске қосылды» дейді, бірақ
+ * платформаның проксиі «connection refused» алады — деплойдың ең жиі ақауы.
+ * Сондықтан әдепкі мән әрқашан 0.0.0.0.
+ */
 const HOST = process.env.HOST || '0.0.0.0';
 const FRONTEND_DIR = path.resolve(__dirname, '..', 'frontend');
 
-/** Pages that may be opened without a session. */
+/** Платформа өзі сұрайтын домен (журналдарда көрсету үшін). */
+const PUBLIC_URL = String(
+  process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL || process.env.APP_URL || ''
+).replace(/\/+$/, '');
+
+/** Сессиясыз ашылатын беттер. */
 const PUBLIC_PAGES = new Set(['/login.html', '/register.html']);
 
-/** Where a signed-in user is sent when they open a login page. */
+/** Кірген қолданушыны кіру бетінен қайда жібереміз. */
 const HOME_PAGE = '/index.html';
 const LOGIN_PAGE = '/login.html';
 
@@ -53,7 +62,8 @@ const MIME = {
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
-  '.map': 'application/json; charset=utf-8'
+  '.map': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8'
 };
 
 function isPublicAsset(pathname) {
@@ -61,8 +71,15 @@ function isPublicAsset(pathname) {
     pathname.startsWith('/css/') ||
     pathname.startsWith('/js/') ||
     pathname.startsWith('/assets/') ||
+    pathname.startsWith('/icons/') ||
+    pathname.startsWith('/images/') ||
     pathname === '/favicon.ico' ||
-    pathname === '/robots.txt'
+    pathname === '/favicon.svg' ||
+    pathname === '/robots.txt' ||
+    pathname === '/manifest.webmanifest' ||
+    pathname === '/sw.js' ||
+    pathname === '/.well-known/security.txt' ||
+    pathname === '/.well-known/assetlinks.json'
   );
 }
 
@@ -90,9 +107,17 @@ function sendFile(res, filePath, extraHeaders = {}) {
 }
 
 function resolveStatic(pathname) {
-  const decoded = decodeURIComponent(pathname);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    // "%100" немесе жалғыз "%" — шешілмейтін жол файл емес, және оны
+    // path.resolve-ке беруге болмайды (ол 500 қайтарар еді).
+    return null;
+  }
+  if (decoded.includes('\0')) return null;
   const target = path.resolve(FRONTEND_DIR, '.' + decoded);
-  // keep requests inside the frontend folder
+  // сұраныс frontend бумасынан шықпауы керек
   if (!target.startsWith(FRONTEND_DIR + path.sep) && target !== FRONTEND_DIR) return null;
   return target;
 }
@@ -104,8 +129,8 @@ function wantsHtml(req) {
 
 function parseRequestUrl(req) {
   const raw = req.url || '/';
-  // Split off the query string manually: `new URL("//x")` treats the leading
-  // slashes as a protocol-relative URL and throws, so we avoid it entirely.
+  // Query-ді қолмен бөлеміз: `new URL("//x")` бастапқы қос қиғашты протокол
+  // деп түсініп, exception лақтырады, сол себепті оны мүлдем қолданбаймыз.
   const queryIndex = raw.indexOf('?');
   const pathPart = queryIndex === -1 ? raw : raw.slice(0, queryIndex);
   const searchPart = queryIndex === -1 ? '' : raw.slice(queryIndex);
@@ -115,7 +140,7 @@ function parseRequestUrl(req) {
   } catch {
     /* жарамсыз %-кодтау — шикі жолды қалдырамыз */
   }
-  // collapse duplicate slashes: "//index.html" → "/index.html"
+  // қайталанған қиғаштарды біріктіреміз: "//index.html" → "/index.html"
   pathname = pathname.replace(/\/{2,}/g, '/');
   return { pathname, search: searchPart };
 }
@@ -124,12 +149,39 @@ async function requestHandler(req, res) {
   const { pathname, search } = parseRequestUrl(req);
   const query = new URLSearchParams(search);
 
-  /* --------------------------------------------------- HTTPS + headers */
-  // Both run before anything else: an http:// request is bounced to https://
-  // (308, so the method and body survive) and every response — API, page,
-  // asset, error — carries the hardening headers.
-  if (redirectToHttps(req, res, pathname)) return;
-  applySecurityHeaders(req, res);
+  /* --------------------------------------------------- method guard */
+  // Бұл сервер тек GET/HEAD (беттер, активтер, health) және төмендегі API
+  // әдістеріне жауап береді. CONNECT/TRACE-ті проксилер мен сканерлер жібереді:
+  // оларға статус жолымен жауап беру сокетті тәртіпті ұстайды, әйтпесе клиент
+  // платформаның таймаутына дейін ілініп қалады.
+  if (req.method === 'CONNECT' || req.method === 'TRACE') {
+    res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8', Allow: 'GET, HEAD, POST, PATCH, DELETE' });
+    res.end('405 — әдіс қолдамайды');
+    return;
+  }
+
+  /* --------------------------------------------------------- health */
+  // Платформалар (Render, Railway, Fly, Docker, балансерлер) осы жолдарды
+  // тексереді және redirect-ті «өлі» деп санайды. Сондықтан олар сессиясыз,
+  // барлық күзеттен бұрын 200 қайтаруы керек. Дерекқор да тексеріледі:
+  // дерекқор жоқ сервер — шын мәнінде жұмыс істемейтін сервер.
+  if (pathname === '/health' || pathname === '/healthz' || pathname === '/api/health') {
+    const dbOk = await store.ping();
+    const body = JSON.stringify({
+      ok: dbOk,
+      status: dbOk ? 'up' : 'degraded',
+      database: dbOk ? 'connected' : 'unreachable',
+      uptime: Math.round(process.uptime()),
+      version: 2
+    });
+    res.writeHead(dbOk ? 200 : 503, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Length': Buffer.byteLength(body),
+      'Cache-Control': 'no-store'
+    });
+    res.end(req.method === 'HEAD' ? undefined : body);
+    return;
+  }
 
   /* ------------------------------------------------------------ API */
   if (pathname.startsWith('/api/')) {
@@ -174,7 +226,7 @@ async function requestHandler(req, res) {
   const normalizedPath = pathname === '/' ? HOME_PAGE : pathname;
 
   if (!isLoggedIn) {
-    // any page without a session goes straight to the login screen
+    // сессиясыз кез келген бет кіру экранына барады
     if (PUBLIC_PAGES.has(normalizedPath)) {
       sendFile(res, path.join(FRONTEND_DIR, normalizedPath.slice(1)));
       return;
@@ -183,7 +235,7 @@ async function requestHandler(req, res) {
     return;
   }
 
-  // signed in: keep them away from the auth screens
+  // кірген қолданушыны кіру/тіркелу экрандарынан ұстап қаламыз
   if (PUBLIC_PAGES.has(normalizedPath)) {
     redirect(res, HOME_PAGE);
     return;
@@ -211,8 +263,11 @@ async function requestHandler(req, res) {
   });
 }
 
-function start() {
-  loadDb();
+async function start() {
+  // Дерекқорға қосылу — тыңдауды бастамас бұрын. Егер бұл сәтсіз болса,
+  // процесс анық хабарламамен тоқтайды (init ішінде process.exit).
+  await store.init();
+
   const server = http.createServer((req, res) => {
     requestHandler(req, res).catch((err) => {
       console.error('[server]', err);
@@ -225,32 +280,73 @@ function start() {
     });
   });
 
-  server.listen(PORT, HOST, () => {
-    // The base URL is only meaningful for a local run; on a hosting platform
-    // the public URL is assigned by the platform, not by HOST.
-    const local = HOST === '0.0.0.0' ? '127.0.0.1' : HOST;
-    console.log('');
-    console.log('  BilimAI backend іске қосылды');
-    console.log(`  Тыңдап тұр: ${HOST}:${PORT}`);
-    console.log(`  Сайт:   http://${local}:${PORT}/`);
-    console.log(`  Кіру:   http://${local}:${PORT}/login.html`);
-    console.log(`  API:    http://${local}:${PORT}/api/auth/session`);
-    console.log('');
-    console.log('  Тоқтату үшін Ctrl+C бас.');
-    console.log('');
+  // Node оларды жеке оқиға ретінде береді, requestHandler-ге келмейді.
+  // Тыңдаушысыз қосылым үнсіз үзіледі, оны платформаның тексеруі мен браузер
+  // «connection reset / сайт қолжетімсіз» деп көрсетеді.
+  server.on('connect', (req, socket) => {
+    socket.end('HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
   });
+  server.on('upgrade', (req, socket) => {
+    socket.end('HTTP/1.1 426 Upgrade Required\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+  });
+  server.on('clientError', (err, socket) => {
+    if (!socket.writable || err.code === 'ECONNRESET') {
+      socket.destroy();
+      return;
+    }
+    socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+  });
+
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(PORT, HOST, resolve);
+  });
+
+  const base = PUBLIC_URL || `http://${HOST}:${PORT}`;
+  console.log('');
+  console.log('  BilimAI backend іске қосылды');
+  console.log(`  Тыңдау:   ${HOST}:${PORT}`);
+  console.log(`  Сайт:     ${base}/`);
+  console.log(`  Кіру:     ${base}/login.html`);
+  console.log(`  Health:   ${base}/health`);
+  console.log(`  Дерекқор: PostgreSQL (app_state)`);
 
   server.on('error', (err) => {
     if (err.code === 'EADDRINUSE') {
-      console.error(`\n  ${PORT} порты бос емес. Басқа порт таңда: $env:PORT=5000; node server.js\n`);
+      console.error(`\n  ${PORT} порты бос емес.\n`);
+      process.exit(1);
+    }
+    if (err.code === 'EACCES') {
+      console.error(`\n  ${PORT} портына рұқсат жоқ.\n`);
       process.exit(1);
     }
     throw err;
   });
 
+  // Платформа контейнерді SIGTERM-мен тоқтатады: аяқталмаған жазуларды
+  // дерекқорға жеткізіп, портты босатамыз — әйтпесе соңғы өзгеріс жоғалады.
+  let closing = false;
+  const shutdown = (signal) => {
+    if (closing) return;
+    closing = true;
+    console.log(`\n  ${signal} — сервер жабылып жатыр…`);
+    server.close(async () => {
+      await store.close();
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 8000).unref();
+  };
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+
   return server;
 }
 
-if (require.main === module) start();
+if (require.main === module) {
+  start().catch((err) => {
+    console.error('[server] іске қосу сәтсіз:', err);
+    process.exit(1);
+  });
+}
 
 module.exports = { start, requestHandler };

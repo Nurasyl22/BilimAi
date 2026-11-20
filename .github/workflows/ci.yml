@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Синтаксис, құпия файлдар, кодтау
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Репозиторийді алу
+        uses: actions/checkout@v4
+
+      - name: Node.js орнату
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Тәуелділіктерді орнату
+        working-directory: backend
+        run: npm ci
+
+      - name: Сервер модульдерінің синтаксисі
+        working-directory: backend
+        run: |
+          node --check server.js
+          node --check lib/store.js
+          node --check lib/auth.js
+          node --check lib/utils.js
+          node --check routes/api.js
+          node --check tools/import-db.js
+
+      # DATABASE_URL кодта/репозиторийде қалса — деплойда ауыр зардап болады.
+      - name: Құпиялар репозиторийде жоқ па?
+        run: |
+          set -e
+          bad=$(git ls-files | grep -E '(^|/)\.env$|(^|/)db\.json$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Құпия файлдар git-те бақыланып тұр:"
+            echo "$bad"
+            exit 1
+          fi
+          if grep -RInE 'postgres(ql)?://[A-Za-z0-9_]+:[^@ ]+@' --include='*.js' --include='*.md' --include='*.yaml' . ; then
+            echo "::error::Connection string кодта табылды"
+            exit 1
+          fi
+          echo "✓ Құпиялар табылмады."
+
+      - name: BOM және кодировка тексерісі
+        run: |
+          set -e
+          found=0
+          while IFS= read -r file; do
+            if head -c 3 "$file" | od -An -tx1 | grep -q 'ef bb bf'; then
+              echo "::error file=$file::Файлда UTF-8 BOM бар"
+              found=1
+            fi
+          done < <(git ls-files '*.json' '*.js' '*.css' '*.html' '*.md' '*.yaml')
+          if [ "$found" -eq 1 ]; then exit 1; fi
+          echo "✓ BOM табылмады."

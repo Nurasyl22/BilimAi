@@ -1,25 +1,43 @@
 'use strict';
 
 /**
- * Tiny JSON file store. Data lives in backend/data/db.json.
- * Writes are atomic (write to .tmp, then rename) so a crash cannot
- * leave a half-written database behind.
+ * Дерекқор қабаты — PostgreSQL (Neon).
+ *
+ * Бұл жоба тек хостингте істейді: сервердің жергілікті дискісі жоқ деп
+ * есептеледі. Сондықтан барлық дерек (аккаунттар, сессиялар, прогресс)
+ * `app_state` кестесіндегі бір JSONB жазбасында сақталады.
+ *
+ *   DATABASE_URL — міндетті орта айнымалысы. Жоқ болса сервер әдейі
+ *   іске қосылмайды: үнсіз файлға жазып, келесі деплойда деректерді
+ *   жоғалтып алу — ең қауіпті «жұмыс істеп тұрған сияқты» ақау.
+ *
+ * Жазу тәртібі: жадтағы көшірме өзгертіледі → saveDb() кезекке қояды →
+ * кезек бір-бірлеп `INSERT ... ON CONFLICT DO UPDATE` жасайды. Осылайша
+ * бір уақыттағы бірнеше сұраныс бір-бірін басып жазбайды.
  */
 
 const fs = require('fs');
 const path = require('path');
+const { Pool } = require('pg');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
-const DB_FILE = path.join(DATA_DIR, 'db.json');
+const STATE_KEY = 'bilimai:db';
+const SEED_FILE = path.join(__dirname, '..', 'data', 'db.json');
 
+/** Платформа өзі береді; әдепкі — Render-дің әдеттегі порты. */
+const DATABASE_URL = String(process.env.DATABASE_URL || '').trim();
+
+let pool = null;
 let cache = null;
+let saveQueue = Promise.resolve();
+let ready = false;
+let lastError = null;
 
 function emptyDb() {
   return {
     users: [],
     sessions: {},
     progress: {},
-    meta: { createdAt: new Date().toISOString(), version: 1 }
+    meta: { createdAt: new Date().toISOString(), version: 2 }
   };
 }
 
@@ -36,31 +54,199 @@ function normalize(db) {
   };
 }
 
-function persist() {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(cache, null, 2), 'utf8');
-  fs.renameSync(tmp, DB_FILE);
+/* ------------------------------------------------------------ байланыс */
+
+/**
+ * Neon мен басқа да хостингтік Postgres TLS-ті талап етеді, ал жергілікті
+ * контейнерде TLS болмауы мүмкін. `sslmode=disable` немесе loopback хост —
+ * TLS жоқ деген белгі.
+ */
+function resolveSsl(url) {
+  const text = String(url || '');
+  if (/[?&]sslmode=disable/.test(text)) return false;
+  let host = '';
+  try {
+    host = new URL(text).hostname;
+  } catch {
+    host = '';
+  }
+  if (host === 'localhost' || host === '127.0.0.1' || host === '::1') return false;
+  return { rejectUnauthorized: false };
+}
+
+function createPool(url = DATABASE_URL) {
+  return new Pool({
+    connectionString: url,
+    ssl: resolveSsl(url),
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000
+  });
+}
+
+function requireDatabaseUrl() {
+  if (DATABASE_URL) return;
+  console.error('');
+  console.error('════════════════════════════════════════════════════════════════');
+  console.error('  СЕРВЕР ІСКЕ ҚОСЫЛМАДЫ: DATABASE_URL орнатылмаған');
+  console.error('════════════════════════════════════════════════════════════════');
+  console.error('');
+  console.error('  Бұл жоба тек хостингте істейді және деректерді PostgreSQL-де');
+  console.error('  сақтайды. Жергілікті файлға жазу режимі әдейі алынып тасталды:');
+  console.error('  контейнер қайта жасалғанда ол деректер жоғалады.');
+  console.error('');
+  console.error('  Не істеу керек:');
+  console.error('    1) Neon (https://neon.tech) немесе басқа Postgres жасаңыз;');
+  console.error('    2) Connection string-ті платформаның Environment бөліміне');
+  console.error('       DATABASE_URL деп қосыңыз;');
+  console.error('    3) Қайта деплой жасаңыз.');
+  console.error('');
+  console.error('  Толық нұсқаулық: HOSTING.md');
+  console.error('════════════════════════════════════════════════════════════════');
+  console.error('');
+  process.exit(1);
+}
+
+/* -------------------------------------------------------------- жазу */
+
+async function writeNow() {
+  const payload = JSON.stringify(cache);
+  await pool.query(
+    `INSERT INTO app_state (state_key, state_value, updated_at)
+     VALUES ($1, $2::jsonb, NOW())
+     ON CONFLICT (state_key)
+     DO UPDATE SET state_value = EXCLUDED.state_value, updated_at = NOW()`,
+    [STATE_KEY, payload]
+  );
+  lastError = null;
+}
+
+/**
+ * Жадтағы көшірмені дерекқорға жазады. Қатар келген шақырулар бір-бірлеп
+ * орындалады, сондықтан соңғы күй әрқашан соңғы жазумен сәйкеседі.
+ */
+function saveDb() {
+  saveQueue = saveQueue
+    .catch(() => {})
+    .then(() => writeNow())
+    .catch((err) => {
+      lastError = err;
+      console.error('[store] дерекқорға жазу сәтсіз:', err.message);
+    });
+  return saveQueue;
+}
+
+/** Аяқталып жатқан жазуларды күтеді (graceful shutdown). */
+function flush() {
+  return saveQueue;
+}
+
+/* -------------------------------------------------------------- оқу */
+
+function loadSeed() {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+    // Сессияларды көшірмейміз: олар бір ортаға байланған және ескі cookie-лер
+    // жаңа доменде жарамсыз.
+    return normalize({ ...parsed, sessions: {} });
+  } catch (err) {
+    if (err && err.code !== 'ENOENT') {
+      console.warn('[store] seed файлын оқу мүмкін болмады:', err.message);
+    }
+    return emptyDb();
+  }
+}
+
+/**
+ * Сервер іске қосылар алдында бір рет шақырылады: кестені дайындайды,
+ * жазбаны оқиды, бос болса seed-тен бастайды.
+ */
+async function init(options = {}) {
+  if (ready) return cache;
+  requireDatabaseUrl();
+  pool = options.pool || createPool();
+
+  try {
+    await pool.query(
+      `CREATE TABLE IF NOT EXISTS app_state (
+         state_key TEXT PRIMARY KEY,
+         state_value JSONB NOT NULL,
+         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+       )`
+    );
+
+    const found = await pool.query('SELECT state_value FROM app_state WHERE state_key = $1', [STATE_KEY]);
+
+    if (found.rows.length) {
+      cache = normalize(found.rows[0].state_value);
+      console.log(`[store] дерекқордан жүктелді: ${cache.users.length} аккаунт`);
+    } else {
+      cache = loadSeed();
+      await writeNow();
+      console.log(`[store] бос дерекқор бастапқы күймен толтырылды: ${cache.users.length} аккаунт`);
+    }
+  } catch (err) {
+    console.error('');
+    console.error('════════════════════════════════════════════════════════════════');
+    console.error('  СЕРВЕР ІСКЕ ҚОСЫЛМАДЫ: дерекқорға қосылу мүмкін болмады');
+    console.error('════════════════════════════════════════════════════════════════');
+    console.error('');
+    console.error(`  Себеп: ${err.message}`);
+    console.error('');
+    console.error('  Тексеріңіз:');
+    console.error('    • DATABASE_URL дұрыс па (пароль, хост, база атауы);');
+    console.error('    • Neon жобасы ұйықтап қалмаған ба;');
+    console.error('    • платформадан сыртқа 5432 портына шығу рұқсат па.');
+    console.error('');
+    console.error('════════════════════════════════════════════════════════════════');
+    console.error('');
+    process.exit(1);
+  }
+
+  ready = true;
+  return cache;
 }
 
 function loadDb() {
-  if (cache) return cache;
+  if (!cache) throw new Error('Дерекқор әлі жүктелмеді — init() шақырылмаған.');
+  return cache;
+}
+
+/** /health үшін: дерекқор шынымен жауап беріп тұр ма? */
+async function ping() {
+  if (!pool) return false;
   try {
-    cache = normalize(JSON.parse(fs.readFileSync(DB_FILE, 'utf8')));
+    await pool.query('SELECT 1');
+    return true;
   } catch (err) {
-    if (err && err.code !== 'ENOENT') {
-      console.warn('[store] could not read db.json, starting a fresh database:', err.message);
-    }
-    cache = emptyDb();
-    persist();
+    lastError = err;
+    return false;
   }
-  return cache;
 }
 
-function saveDb() {
-  loadDb();
-  persist();
-  return cache;
+function status() {
+  return {
+    ready,
+    database: pool ? (lastError ? 'error' : 'connected') : 'not_configured'
+  };
 }
 
-module.exports = { loadDb, saveDb, DB_FILE, DATA_DIR };
+async function close() {
+  await flush();
+  if (pool) await pool.end().catch(() => {});
+  pool = null;
+  ready = false;
+}
+
+module.exports = {
+  init,
+  loadDb,
+  saveDb,
+  flush,
+  ping,
+  status,
+  close,
+  createPool,
+  STATE_KEY,
+  SEED_FILE
+};

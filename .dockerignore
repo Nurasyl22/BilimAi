@@ -1,0 +1,18 @@
+# Бұл файлдың болуы платформаға «бұл — Node веб-сервис» деп бірден түсіндіреді.
+# Render, Railway, Fly.io осыны автоматты оқиды.
+node_modules/
+backend/node_modules/
+npm-debug.log*
+
+# Құпиялар контейнер ішіне кірмеуі керек (мәндер Environment-тен келеді)
+.env
+.env.*
+!.env.example
+*.log
+
+# Жергілікті жүйелік файлдар
+.DS_Store
+Thumbs.db
+desktop.ini
+.git/
+.github/

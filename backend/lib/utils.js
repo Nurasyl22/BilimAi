@@ -22,17 +22,26 @@ function sendError(res, status, message, extra) {
 function readBody(req, limit = 1024 * 256) {
   return new Promise((resolve, reject) => {
     let size = 0;
+    let settled = false;
     const chunks = [];
+    const fail = (error) => {
+      if (settled) return;
+      settled = true;
+      // Stop reading but let the handler send its 400/413 answer first:
+      // destroying the socket immediately turns a clean JSON error into a
+      // connection reset, which looks like a "server unreachable" error to
+      // the browser and hides the real cause.
+      req.pause();
+      reject(error);
+    };
     req.on('data', (chunk) => {
       size += chunk.length;
-      if (size > limit) {
-        reject(Object.assign(new Error('Payload too large'), { status: 413 }));
-        req.destroy();
-        return;
-      }
+      if (size > limit) return fail(Object.assign(new Error('Payload too large'), { status: 413 }));
       chunks.push(chunk);
     });
     req.on('end', () => {
+      if (settled) return;
+      settled = true;
       const raw = Buffer.concat(chunks).toString('utf8');
       if (!raw.trim()) return resolve({});
       try {
@@ -41,7 +50,11 @@ function readBody(req, limit = 1024 * 256) {
         reject(Object.assign(new Error('Invalid JSON body'), { status: 400 }));
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(Object.assign(err, { status: err.status || 400 }));
+    });
   });
 }
 

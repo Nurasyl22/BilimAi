@@ -38,42 +38,46 @@ const {
   baseProgress,
   publicUser
 } = require('../lib/utils');
-const { isSecureRequest } = require('../lib/security');
 
 const AVATAR_COLORS = ['blue', 'violet', 'green', 'orange'];
 const NOT_SIGNED_IN = 'Алдымен аккаунтыңа кір.';
 
-function getProgress(db, userId) {
+async function getProgress(db, userId) {
   if (!db.progress[userId]) {
     db.progress[userId] = baseProgress();
-    saveDb();
+    await saveDb();
   }
   return db.progress[userId];
 }
 
 /**
- * Session cookie.
+ * True when the request reached us through HTTPS — either directly (TLS socket)
+ * or via a hosting reverse proxy that sets X-Forwarded-Proto.
  *
- * `Secure` is set whenever the browser spoke HTTPS — including behind Render's
- * proxy, where the app itself sees plain HTTP and only x-forwarded-proto says
- * otherwise. Passing `req` matters: without it the check always said "not
- * https", the flag was dropped, and the session cookie travelled on http:// as
- * well.
+ * COOKIE_SECURE=true кезінде әрқашан қосылады: прокси тақырыбын жоғалтып
+ * қалса да, сессия cookie-сі ашық арнамен кетпейді (қауіпсіз жағы — осы).
  */
-function sessionCookie(req, token, ttl) {
+function isSecureRequest(req) {
+  if (String(process.env.COOKIE_SECURE || '').toLowerCase() === 'true') return true;
+  if (req.socket && req.socket.encrypted) return true;
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  if (proto === 'https') return true;
+  // Render әрқашан HTTPS домен береді; публик мекенжай болса — HTTPS деп есептейміз.
+  return Boolean(process.env.RENDER_EXTERNAL_URL || process.env.PUBLIC_URL);
+}
+
+function sessionCookie(token, ttl, req) {
   return serializeCookie(SESSION_COOKIE, token, {
     maxAge: ttl,
     expires: Date.now() + ttl,
+    // Behind HTTPS the session cookie must never travel in clear text;
+    // on plain HTTP (local dev) adding Secure would make it undeliverable.
     secure: isSecureRequest(req)
   });
 }
 
 function clearCookie(req) {
-  return serializeCookie(SESSION_COOKIE, '', {
-    maxAge: 0,
-    expires: 0,
-    secure: isSecureRequest(req)
-  });
+  return serializeCookie(SESSION_COOKIE, '', { maxAge: 0, expires: 0, secure: isSecureRequest(req) });
 }
 
 function currentToken(req) {
@@ -83,15 +87,6 @@ function currentToken(req) {
 async function handleApi(req, res, url) {
   const pathname = url.pathname;
   const method = req.method || 'GET';
-
-  /* -------------------------------------------------------- health */
-  // Hosting platforms (Render, Railway, Docker) probe this to decide whether
-  // the deploy is live. It must answer before any storage work, so it stays a
-  // pure liveness check with no database access.
-  if (pathname === '/api/health' && method === 'GET') {
-    return sendJson(res, 200, { ok: true, status: 'healthy', uptime: process.uptime() });
-  }
-
   const db = loadDb();
 
   /* ------------------------------------------------ auth: register */
@@ -122,10 +117,10 @@ async function handleApi(req, res, url) {
 
     db.users.push(user);
     db.progress[user.id] = baseProgress();
-    saveDb();
+    await saveDb();
 
-    const { token, ttl } = createSession(user.id, true);
-    res.setHeader('Set-Cookie', sessionCookie(req, token, ttl));
+    const { token, ttl } = await createSession(user.id, true);
+    res.setHeader('Set-Cookie', sessionCookie(token, ttl, req));
     return sendJson(res, 201, { ok: true, user: publicUser(user), progress: db.progress[user.id] });
   }
 
@@ -145,16 +140,16 @@ async function handleApi(req, res, url) {
 
     user.lastLoginAt = new Date().toISOString();
     if (!db.progress[user.id]) db.progress[user.id] = baseProgress();
-    saveDb();
+    await saveDb();
 
-    const { token, ttl } = createSession(user.id, remember);
-    res.setHeader('Set-Cookie', sessionCookie(req, token, ttl));
+    const { token, ttl } = await createSession(user.id, remember);
+    res.setHeader('Set-Cookie', sessionCookie(token, ttl, req));
     return sendJson(res, 200, { ok: true, user: publicUser(user), progress: db.progress[user.id] });
   }
 
   /* -------------------------------------------------- auth: logout */
   if (pathname === '/api/auth/logout' && method === 'POST') {
-    destroySession(currentToken(req));
+    await destroySession(currentToken(req));
     res.setHeader('Set-Cookie', clearCookie(req));
     return sendJson(res, 200, { ok: true });
   }
@@ -163,7 +158,7 @@ async function handleApi(req, res, url) {
   if (pathname === '/api/auth/session' && method === 'GET') {
     const found = getSession(currentToken(req));
     if (!found) return sendJson(res, 200, { ok: true, authenticated: false, user: null, progress: null });
-    const progress = getProgress(loadDb(), found.user.id);
+    const progress = await getProgress(loadDb(), found.user.id);
     return sendJson(res, 200, {
       ok: true,
       authenticated: true,
@@ -176,7 +171,7 @@ async function handleApi(req, res, url) {
   if (pathname === '/api/profile' && method === 'GET') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
-    const progress = getProgress(loadDb(), found.user.id);
+    const progress = await getProgress(loadDb(), found.user.id);
     return sendJson(res, 200, { ok: true, user: publicUser(found.user), progress });
   }
 
@@ -202,7 +197,7 @@ async function handleApi(req, res, url) {
 
     Object.assign(found.user, { name, grade, school, city, bio, language, avatarColor });
     found.user.updatedAt = new Date().toISOString();
-    saveDb();
+    await saveDb();
 
     return sendJson(res, 200, { ok: true, user: publicUser(found.user) });
   }
@@ -223,7 +218,7 @@ async function handleApi(req, res, url) {
 
     found.user.passwordHash = hashPassword(next);
     found.user.updatedAt = new Date().toISOString();
-    saveDb();
+    await saveDb();
     return sendJson(res, 200, { ok: true });
   }
 
@@ -231,7 +226,7 @@ async function handleApi(req, res, url) {
   if (pathname === '/api/progress' && method === 'GET') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
-    return sendJson(res, 200, { ok: true, progress: getProgress(loadDb(), found.user.id) });
+    return sendJson(res, 200, { ok: true, progress: await getProgress(loadDb(), found.user.id) });
   }
 
   if (pathname === '/api/progress' && method === 'POST') {
@@ -246,7 +241,7 @@ async function handleApi(req, res, url) {
     }
 
     const db2 = loadDb();
-    const progress = getProgress(db2, found.user.id);
+    const progress = await getProgress(db2, found.user.id);
     const percent = Math.round((score / total) * 100);
     const entry = {
       id: crypto.randomUUID(),
@@ -272,7 +267,7 @@ async function handleApi(req, res, url) {
     }
     progress.streak = streak;
 
-    saveDb();
+    await saveDb();
     return sendJson(res, 201, { ok: true, progress, entry });
   }
 
@@ -280,12 +275,12 @@ async function handleApi(req, res, url) {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
     const db2 = loadDb();
-    const progress = getProgress(db2, found.user.id);
+    const progress = await getProgress(db2, found.user.id);
     progress.quizzes = [];
     progress.points = 0;
     progress.streak = 0;
     progress.lastUpdatedAt = new Date().toISOString();
-    saveDb();
+    await saveDb();
     return sendJson(res, 200, { ok: true, progress });
   }
 
@@ -294,10 +289,10 @@ async function handleApi(req, res, url) {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
     const db2 = loadDb();
-    const progress = getProgress(db2, found.user.id);
+    const progress = await getProgress(db2, found.user.id);
     progress.notesCreated = (progress.notesCreated || 0) + 1;
     progress.lastUpdatedAt = new Date().toISOString();
-    saveDb();
+    await saveDb();
     return sendJson(res, 200, { ok: true, progress });
   }
 
