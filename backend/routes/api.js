@@ -222,6 +222,60 @@ async function handleApi(req, res, url) {
   }
 
   /* ---------------------------------------------------- progress */
+  /* ---------------------------------------------- AI chat history */
+  if (pathname === '/api/chats' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const chats = loadDb().chats[found.user.id] || [];
+    return sendJson(res, 200, { ok: true, chats: chats.map(({ id, title, updatedAt }) => ({ id, title, updatedAt })) });
+  }
+
+  if (pathname === '/api/chats' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+    const chat = { id: crypto.randomUUID(), title: String(body.title || 'Жаңа чат').trim().slice(0, 80) || 'Жаңа чат', messages: [], createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
+    const chats = loadDb().chats;
+    chats[found.user.id] = [chat, ...(chats[found.user.id] || [])].slice(0, 50);
+    await saveDb();
+    return sendJson(res, 201, { ok: true, chat });
+  }
+
+  const chatRoute = pathname.match(/^\/api\/chats\/([0-9a-f-]{36})$/i);
+  if (chatRoute && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const chat = (loadDb().chats[found.user.id] || []).find((item) => item.id === chatRoute[1]);
+    if (!chat) return sendError(res, 404, 'Чат табылмады.');
+    return sendJson(res, 200, { ok: true, chat });
+  }
+
+  if (chatRoute && method === 'PUT') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+    const chats = loadDb().chats[found.user.id] || [];
+    const chat = chats.find((item) => item.id === chatRoute[1]);
+    if (!chat) return sendError(res, 404, 'Чат табылмады.');
+    chat.messages = (Array.isArray(body.messages) ? body.messages : []).filter((m) => ['user', 'assistant'].includes(m.role) && String(m.content || '').trim()).slice(-50).map((m) => ({ role: m.role, content: String(m.content).slice(0, 4000) }));
+    if (chat.messages.length && chat.title === 'Жаңа чат') chat.title = chat.messages[0].content.slice(0, 60);
+    chat.updatedAt = new Date().toISOString();
+    await saveDb();
+    return sendJson(res, 200, { ok: true, chat });
+  }
+
+  if (chatRoute && method === 'DELETE') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const chats = loadDb().chats[found.user.id] || [];
+    const remaining = chats.filter((item) => item.id !== chatRoute[1]);
+    if (remaining.length === chats.length) return sendError(res, 404, 'Чат табылмады.');
+    loadDb().chats[found.user.id] = remaining;
+    await saveDb();
+    return sendJson(res, 200, { ok: true });
+  }
+
+  /* ---------------------------------------------------- progress */
   if (pathname === '/api/progress' && method === 'GET') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);

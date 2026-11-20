@@ -19,6 +19,7 @@ const aiSettings = require('../lib/ai-settings');
 const provider = require('../lib/ai-provider');
 const { sendJson, sendError, readBody } = require('../lib/utils');
 const { getSession, parseCookies, SESSION_COOKIE } = require('../lib/auth');
+const { loadDb, saveDb } = require('../lib/store');
 
 /* ------------------------------------------------------------ көмекші */
 
@@ -104,8 +105,8 @@ async function handleAiRoutes(req, res, url) {
 
     // Қолданушы сұранысты тоқтатса — жоғары ағынды да тоқтатамыз.
     let clientGone = false;
-    req.on('close', () => {
-      clientGone = true;
+    res.on('close', () => {
+      if (!res.writableEnded) clientGone = true;
     });
 
     try {
@@ -118,7 +119,21 @@ async function handleAiRoutes(req, res, url) {
         }
       });
 
-      if (clientGone) return;
+      const chatId = String(body.chatId || body.chat_id || '');
+      if (chatId) {
+        const db = loadDb();
+        const userId = user.user.id;
+        if (!db.chats[userId]) db.chats[userId] = [];
+        const chats = db.chats[userId];
+        const chat = chats.find((item) => item.id === chatId);
+        if (chat) {
+          if (!chat.messages.length) chat.title = prompt.slice(0, 60);
+          chat.messages.push({ role: 'user', content: prompt }, { role: 'assistant', content: full });
+          chat.messages = chat.messages.slice(-50);
+          chat.updatedAt = new Date().toISOString();
+          await saveDb();
+        }
+      }
       if (!res.headersSent) sendSseStart(res); // бос ағын — бірден қате жағдайы
       sseEvent(res, { type: 'done' });
       res.write('data: [DONE]\n\n');

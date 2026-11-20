@@ -22,7 +22,7 @@ const path = require('path');
 
 /* ---------- store дублі (require cache арқылы) ---------- */
 const storePath = require.resolve(path.join(__dirname, '..', 'lib', 'store.js'));
-const memDb = { users: [], sessions: {}, progress: {}, meta: { version: 2 } };
+const memDb = { users: [], sessions: {}, progress: {}, chats: {}, meta: { version: 2 } };
 let dbReady = false;
 
 require.cache[storePath] = {
@@ -202,6 +202,15 @@ function sseDeltas(text) {
   assert.strictEqual(reg.json.isAdmin, undefined, 'session жауабында isAdmin енді болмауы керек');
   ok('оқушы тіркелді (жауапта isAdmin жоқ)');
 
+  const newChat = await request(port, 'POST', '/api/chats', { cookie: studentCookie, body: {} });
+  assert.strictEqual(newChat.status, 201);
+  const otherReg = await request(port, 'POST', '/api/auth/register', {
+    body: { name: 'Other Student', email: `other+${Date.now()}@test.kz`, password: 'secret123', language: 'kk' }
+  });
+  const privateChat = await request(port, 'GET', `/api/chats/${newChat.json.chat.id}`, { cookie: cookieOf(otherReg) });
+  assert.strictEqual(privateChat.status, 404, 'өзге қолданушы чатқа кірмеуі керек');
+  ok('чат дерекқор қоймасында жасалады және басқа аккаунттан қорғалған');
+
   /* 2. баптаулар env-де жоқ — кез келген AI шақыруы 503 */
   const notConfigured = await request(port, 'POST', '/api/ai/chat', {
     cookie: studentCookie,
@@ -235,15 +244,17 @@ function sseDeltas(text) {
   ok('env арқылы баптаулар орнатылды (код өзгеріссіз, қайта іске қосудың қажеті жоқ)');
 
   /* 4. чат — SSE ағынымен */
+  const persistedChat = await request(port, 'POST', '/api/chats', { cookie: studentCookie, body: {} });
   const chat = await request(port, 'POST', '/api/ai/chat', {
     cookie: studentCookie,
-    body: { prompt: 'Фотосинтез дегеніміз не?', lang: 'kk' }
+    body: { prompt: 'Фотосинтез дегеніміз не?', lang: 'kk', chatId: persistedChat.json.chat.id }
   });
   assert.strictEqual(chat.status, 200);
   const deltas = sseDeltas(chat.text);
   assert.ok(deltas.length >= 2, `SSE дельталар келуі керек (келді: ${deltas.length})`);
   const full = deltas.join('');
   assert.ok(full.includes('Фотосинтез'), 'жауапта модель мәтіні болуы керек');
+  assert.strictEqual(memDb.chats[reg.json.user.id].find((item) => item.id === persistedChat.json.chat.id).messages.length, 2, 'сұрақ пен жауап сақталуы керек');
   ok(`чат SSE ағынымен жұмыс істейді (${deltas.length} дельта)`);
 
   /* 5. конспект */
@@ -298,7 +309,7 @@ function sseDeltas(text) {
   delete process.env.AI_API_KEY;
   // Тіркелген санын нақты тексереміз — үнсіз өткізіліп кеткен тексеру
   // «9/10 өтті» деп жаңылыстырмас үшін.
-  const EXPECTED = 9;
+  const EXPECTED = 10;
   assert.strictEqual(passed, EXPECTED, `күтілген тексеру саны ${EXPECTED}, орындалды ${passed}`);
   console.log(`\nAI SMOKE OK: ${passed}/${EXPECTED} өтті`);
   process.exit(0);

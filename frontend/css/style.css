@@ -1072,10 +1072,12 @@ select option { background: #fff; color: var(--ink); }
 .tutor-grid,
 .notes-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(0, 2fr) minmax(270px, .85fr);
+  gap: 20px;
   align-items: start;
 }
+
+.tutor-grid { max-width: 1100px; }
 
 .chat-card {
   display: flex;
@@ -1083,6 +1085,9 @@ select option { background: #fff; color: var(--ink); }
   padding: 0;
   overflow: hidden;
 }
+
+.chat-tools { display: flex; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line-2); }
+.chat-picker { min-width: 0; flex: 1; padding: 7px 10px; }
 
 .chat-head {
   display: flex;
@@ -1124,7 +1129,8 @@ select option { background: #fff; color: var(--ink); }
   flex: 1 1 auto;
   flex-direction: column;
   gap: 10px;
-  height: 380px;
+  height: min(58vh, 560px);
+  min-height: 360px;
   padding: 16px;
   overflow-y: auto;
   background: var(--surface-soft);
@@ -1167,6 +1173,8 @@ select option { background: #fff; color: var(--ink); }
 
 .msg-avatar { display: none; }
 .msg-bubble { padding: 0; background: transparent; border: 0; overflow-wrap: anywhere; }
+.message p { white-space: pre-wrap; }
+.message .formula { display: inline-block; max-width: 100%; margin: 5px 0; padding: 6px 9px; overflow-wrap: anywhere; color: #174ea6; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--accent-soft); border-radius: 7px; }
 
 .is-thinking {
   color: var(--muted);
@@ -2956,7 +2964,8 @@ select option { background: #fff; color: var(--ink); }
   .quiz-question { font-size: 15px; }
   .result-score { font-size: 32px; }
 
-  .chat-messages { height: 300px; padding: 13px; }
+  .chat-messages { height: 300px; min-height: 280px; padding: 13px; }
+  .chat-tools { padding: 9px 12px; }
   .message { max-width: 92%; }
   .chat-suggestions { padding: 0 13px 9px; }
   .chat-form { padding: 10px 12px; }

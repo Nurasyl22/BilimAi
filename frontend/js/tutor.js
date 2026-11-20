@@ -15,8 +15,11 @@
   const form = document.getElementById('chatForm');
   const input = document.getElementById('chatInput');
   const suggestions = document.getElementById('chatSuggestions');
+  const chatPicker = document.getElementById('chatPicker');
+  const newChatButton = document.getElementById('newChat');
 
   let chatHistory = []; // { role, content } — сервер 12 хабарламаға дейін жібереді
+  let activeChatId = '';
 
   /* --------------------------------------------------------- көмекші */
   function copy() {
@@ -38,17 +41,29 @@
 
     const body = document.createElement('div');
     body.className = 'msg-bubble';
-    text.split('\n').forEach((line) => {
-      const p = document.createElement('p');
-      p.textContent = line;
-      body.appendChild(p);
-    });
+    renderText(body, text);
 
     wrapper.appendChild(avatar);
     wrapper.appendChild(body);
     messagesEl.appendChild(wrapper);
     messagesEl.scrollTop = messagesEl.scrollHeight;
     return { wrapper, body };
+  }
+
+  // Markdown таңбаларын алып, теңдеулерді қауіпті HTML қолданбай жеке көрсетеді.
+  function renderText(body, text) {
+    body.innerHTML = '';
+    String(text || '').replace(/\*\*(.*?)\*\*/g, '$1').replace(/^#{1,6}\s*/gm, '').split('\n').forEach((line) => {
+      const p = document.createElement('p');
+      const formula = line.match(/^(?:\\\[([\s\S]*)\\\]|\\\((.*)\\\)|\$\$([\s\S]*)\$\$|\$([^$]+)\$)$/);
+      if (formula) {
+        const code = document.createElement('code');
+        code.className = 'formula';
+        code.textContent = formula[1] || formula[2] || formula[3] || formula[4] || '';
+        p.appendChild(code);
+      } else p.textContent = line.replace(/\\(?:text|mathrm)\{([^{}]*)\}/g, '$1').replace(/\\rightarrow/g, '→').replace(/\\times/g, '×');
+      body.appendChild(p);
+    });
   }
 
   /** Ағымдағы жауап көпіршігіне жаңа фрагмент қосады (SSE дельтасы). */
@@ -101,7 +116,7 @@
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: text, history: chatHistory.slice(0, -1), lang: I18n.lang })
+        body: JSON.stringify({ prompt: text, history: chatHistory.slice(0, -1), lang: I18n.lang, chatId: activeChatId })
       });
 
       if (!res.ok) {
@@ -180,6 +195,34 @@
     chatHistory = [];
   }
 
+  async function refreshChats(selectId) {
+    if (!chatPicker) return;
+    const response = await fetch('/api/chats');
+    if (!response.ok) return;
+    const data = await response.json();
+    chatPicker.innerHTML = '';
+    (data.chats || []).forEach((chat) => {
+      const option = document.createElement('option');
+      option.value = chat.id;
+      option.textContent = chat.title || 'Жаңа чат';
+      chatPicker.appendChild(option);
+    });
+    if (selectId) chatPicker.value = selectId;
+    activeChatId = chatPicker.value || '';
+  }
+
+  async function openChat(id) {
+    if (!id) { greet(); activeChatId = ''; return; }
+    const response = await fetch(`/api/chats/${encodeURIComponent(id)}`);
+    if (!response.ok) return;
+    const data = await response.json();
+    activeChatId = id;
+    chatHistory = Array.isArray(data.chat.messages) ? data.chat.messages : [];
+    messagesEl.innerHTML = '';
+    chatHistory.forEach((item) => bubble(item.role, item.content));
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
   if (form) {
     form.addEventListener('submit', (event) => {
       event.preventDefault();
@@ -195,13 +238,27 @@
     });
   }
 
+  if (newChatButton) newChatButton.addEventListener('click', async () => {
+    const response = await fetch('/api/chats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+    if (!response.ok) return;
+    const data = await response.json();
+    greet();
+    await refreshChats(data.chat.id);
+  });
+  if (chatPicker) chatPicker.addEventListener('change', () => openChat(chatPicker.value));
+
   /* ---------------------------------------------------------- boot */
   (async function boot() {
     const session = await Shell.init('tutor');
     if (!session) return;
 
-    greet();
-    Shell.onRefresh = greet;
+    await refreshChats();
+    if (!activeChatId) {
+      const response = await fetch('/api/chats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+      if (response.ok) { const data = await response.json(); await refreshChats(data.chat.id); greet(); }
+      else greet();
+    } else await openChat(activeChatId);
+    Shell.onRefresh = () => openChat(activeChatId);
 
     if (input) input.focus();
   })();
