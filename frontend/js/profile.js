@@ -251,7 +251,7 @@
       } catch {
         /* сессия жоқ болса да кіру бетіне жібереміз */
       }
-      location.replace('login.html');
+      location.replace('/login');
     });
   }
 

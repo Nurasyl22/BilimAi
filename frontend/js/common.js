@@ -159,11 +159,11 @@
   /* ------------------------------------------------------------ shell */
   const NAV = [
     { section: 'nav.section.learn' },
-    { key: 'dashboard', href: 'dashboard.html', icon: 'home', label: 'nav.dashboard' },
-    { key: 'tutor', href: 'tutor.html', icon: 'chat', label: 'nav.tutor' },
-    { key: 'notes', href: 'notes.html', icon: 'notes', label: 'nav.notes' },
-    { key: 'quiz', href: 'quiz.html', icon: 'quiz', label: 'nav.quiz' },
-    { key: 'progress', href: 'progress.html', icon: 'chart', label: 'nav.progress' }
+    { key: 'dashboard', href: '/dashboard', icon: 'home', label: 'nav.dashboard' },
+    { key: 'tutor', href: '/tutor', icon: 'chat', label: 'nav.tutor' },
+    { key: 'notes', href: '/notes', icon: 'notes', label: 'nav.notes' },
+    { key: 'quiz', href: '/quiz', icon: 'quiz', label: 'nav.quiz' },
+    { key: 'progress', href: '/progress', icon: 'chart', label: 'nav.progress' }
   ];
 
   const Shell = {
@@ -185,7 +185,7 @@
 
       if (!session || !session.authenticated) {
         // тіркелмеген — бірден кіру бетіне
-        location.replace('login.html');
+        location.replace('/login');
         return null;
       }
       this.user = session.user;
@@ -337,7 +337,7 @@
           } catch {
             /* сессия жоқ болса да кіру бетіне жібереміз */
           }
-          location.replace('login.html');
+          location.replace('/login');
         });
       }
 

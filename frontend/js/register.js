@@ -77,7 +77,7 @@
   (async function guard() {
     try {
       const session = await API.session();
-      if (session && session.authenticated) location.replace('dashboard.html');
+      if (session && session.authenticated) location.replace('/dashboard');
     } catch {
       /* сервер жоқ болса — форма көріне береді */
     }
@@ -120,7 +120,7 @@
           language: I18n.lang
         });
         setMessage('Аккаунт жасалды. Басты бетке өтіп барамыз…', 'ok');
-        location.replace('dashboard.html');
+        location.replace('/dashboard');
       } catch (err) {
         const detail = err.data && err.data.errors && err.data.errors.length ? err.data.errors[0] : err.message;
         setMessage(detail || 'Тіркелу мүмкін болмады.', 'error');

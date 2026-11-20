@@ -58,7 +58,7 @@
     try {
       const session = await API.session();
       if (session && session.authenticated) {
-        location.replace('dashboard.html');
+        location.replace('/dashboard');
       }
     } catch {
       /* сервер жоқ болса — форма көріне береді */
@@ -89,7 +89,7 @@
       try {
         await API.login({ email, password, remember });
         setMessage('Сәтті кірдің. Басты бетке өтіп барамыз…', 'ok');
-        location.replace('dashboard.html');
+        location.replace('/dashboard');
       } catch (err) {
         setMessage(err.message || 'Кіру мүмкін болмады.', 'error');
         if (submit) {
