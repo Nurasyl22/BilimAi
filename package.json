@@ -7,7 +7,10 @@
     "node": ">=18"
   },
   "scripts": {
-    "start": "node backend/server.js"
+    "start": "node backend/server.js",
+    "context": "node backend/agent/cli.js",
+    "context:find": "node backend/agent/cli.js --find",
+    "test": "node backend/tests/smoke.js && node backend/tests/smoke-ai.js && node backend/tests/agent-phase1.test.js"
   },
   "dependencies": {
     "pg": "^8.23.1"

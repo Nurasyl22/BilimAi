@@ -35,7 +35,6 @@ function emptyDb() {
     users: [],
     sessions: {},
     progress: {},
-    aiSettings: null,
     meta: { createdAt: new Date().toISOString(), version: 2 }
   };
 }
@@ -49,8 +48,6 @@ function normalize(db) {
     users: Array.isArray(safe.users) ? safe.users : [],
     sessions: safe.sessions && typeof safe.sessions === 'object' ? safe.sessions : {},
     progress: safe.progress && typeof safe.progress === 'object' ? safe.progress : {},
-    // aiSettings — нақты нысан немесе null (бапталмаған); normalize() ai-settings-те
-    aiSettings: safe.aiSettings && typeof safe.aiSettings === 'object' ? safe.aiSettings : null,
     meta: safe.meta && typeof safe.meta === 'object' ? { ...base.meta, ...safe.meta } : base.meta
   };
 }

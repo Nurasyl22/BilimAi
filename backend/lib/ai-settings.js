@@ -1,110 +1,67 @@
 'use strict';
 
 /**
- * AI баптаулары — дерекқордағы (app_state) бір объект.
+ * AI баптаулары — ТЕК орта айнымалылардан (env) оқылады.
  *
- *   db.aiSettings = {
- *     baseUrl, model, systemPrompt, temperature, maxTokens,
- *     apiKeyEncrypted,   // AES-256-GCM: «v1:iv:tag:...»
- *     updatedAt, updatedBy
- *   }
+ *   AI_BASE_URL        — OpenAI-үйлесімді негізгі сілтеме (мыс. https://api.openai.com/v1)
+ *   AI_MODEL           — модель ID (мыс. gpt-4o-mini, deepseek-chat)
+ *   AI_API_KEY         — құпия кілт
+ *   AI_SYSTEM_PROMPT   — (міндетті емес) жүйелік промпт; болмаса әдепкі мұғалім промпты
+ *   AI_TEMPERATURE     — (міндетті емес) 0–2, әдепкі 0.6
+ *   AI_MAX_TOKENS      — (міндетті емес) 64–8000, әдепкі 1024
  *
- * Кілт тек шифрланып сақталады; клиентке тек «hasApiKey» + соңғы 4 таңба.
- * Дерекқор толық көшірме болғандықтан бөлек кесте керек емес — normalize()
- * жаңа өрісті ескі дерекқорға өзі қосады.
+ * Бұрынғы дерекқордағы/беттегі «AI баптаулары» ұғымы алынып тасталды:
+ * модель мен кілтті тек сервердің Environment бөлімі анықтайды.
  */
 
-const secureStore = require('./secure-store');
+const DEFAULT_SYSTEM_PROMPT =
+  'Сен — BilimAI платформасының мұғалімісің. Оқушыға көмек бересің: ' +
+  'жауапты қазақ тілінде, қарапайым тілмен, мысалдармен түсіндір. ' +
+  'Жауап дұрыс, нақты және қысқа болсын.';
+
+function envStr(name) {
+  return String(process.env[name] || '').trim();
+}
+
+function envNumber(name, fallback, min, max) {
+  const text = envStr(name);
+  // Орнатылмаған айнымалы — бос жол. `Number('')` нөл қайтарады, сондықтан
+  // бос мәнді бөлек тексермесек әдепкі мән (0.6) ешқашан қолданылмайды.
+  if (!text) return fallback;
+  const raw = Number(text);
+  if (!Number.isFinite(raw)) return fallback;
+  return Math.min(max, Math.max(min, raw));
+}
 
 function defaultSettings() {
   return {
     baseUrl: '',
     model: '',
-    systemPrompt:
-      'Сен — BilimAI платформасының мұғалімісің. Оқушыға көмек бересің: ' +
-      'жауапты қазақ тілінде, қарапайым тілмен, мысалдармен түсіндір. ' +
-      'Жауап дұрыс, нақты және қысқа болсын.',
+    apiKey: '',
+    systemPrompt: DEFAULT_SYSTEM_PROMPT,
     temperature: 0.6,
-    maxTokens: 1024,
-    apiKeyEncrypted: '',
-    updatedAt: null,
-    updatedBy: null
+    maxTokens: 1024
   };
 }
 
-/** Дерекқордағы нысанды қалыпқа келтіреді (ескі/жартылай дереккормен де істейді). */
-function normalize(raw) {
+/** Ағымдағы баптаулар — әр шақыруда env-ден оқылады (өзгерсе бірден күшінде). */
+function get() {
   const base = defaultSettings();
-  const safe = raw && typeof raw === 'object' ? raw : {};
-  const temp = Number(safe.temperature);
-  const tokens = Number(safe.maxTokens);
+  const systemPrompt = String(process.env.AI_SYSTEM_PROMPT || '').trim();
   return {
-    baseUrl: String(safe.baseUrl || base.baseUrl).trim(),
-    model: String(safe.model || base.model).trim(),
-    systemPrompt: String(
-      safe.systemPrompt !== undefined && safe.systemPrompt !== null
-        ? safe.systemPrompt
-        : base.systemPrompt
-    ),
-    temperature: Number.isFinite(temp) ? Math.min(2, Math.max(0, temp)) : base.temperature,
-    maxTokens: Number.isFinite(tokens) ? Math.min(8000, Math.max(64, Math.round(tokens))) : base.maxTokens,
-    apiKeyEncrypted: String(safe.apiKeyEncrypted || ''),
-    updatedAt: safe.updatedAt || null,
-    updatedBy: safe.updatedBy || null
+    baseUrl: envStr('AI_BASE_URL'),
+    model: envStr('AI_MODEL'),
+    apiKey: envStr('AI_API_KEY'),
+    systemPrompt: systemPrompt || base.systemPrompt,
+    temperature: envNumber('AI_TEMPERATURE', base.temperature, 0, 2),
+    maxTokens: Math.round(envNumber('AI_MAX_TOKENS', base.maxTokens, 64, 8000))
   };
 }
 
-function get(db) {
-  return normalize(db && db.aiSettings);
+/** Жүйелік промпт — ai.js-тегі чат хабарламалары үшін. */
+function systemPrompt(settings) {
+  const s = settings || get();
+  return s.systemPrompt || DEFAULT_SYSTEM_PROMPT;
 }
 
-/**
- * Патч қолданады. Ережелер:
- *   apiKey — жол келсе: бос емес → жаңарту, бос → өшіру;
- *            өріс мүлде келмесе — ескі шифрланған кілт сақталады.
- */
-async function update(db, patch, actor) {
-  const current = get(db);
-  const next = normalize({ ...current });
-
-  if (patch.baseUrl !== undefined) next.baseUrl = String(patch.baseUrl).trim();
-  if (patch.model !== undefined) next.model = String(patch.model).trim();
-  if (patch.systemPrompt !== undefined) next.systemPrompt = String(patch.systemPrompt);
-  if (patch.temperature !== undefined) {
-    const temp = Number(patch.temperature);
-    if (Number.isFinite(temp)) next.temperature = Math.min(2, Math.max(0, temp));
-  }
-  if (patch.maxTokens !== undefined) {
-    const tokens = Number(patch.maxTokens);
-    if (Number.isFinite(tokens)) next.maxTokens = Math.min(8000, Math.max(64, Math.round(tokens)));
-  }
-
-  if (patch.apiKey !== undefined) {
-    const raw = String(patch.apiKey).trim();
-    next.apiKeyEncrypted = raw ? secureStore.encrypt(raw) : '';
-  }
-
-  next.updatedAt = new Date().toISOString();
-  next.updatedBy = actor ? actor.id : null;
-
-  db.aiSettings = next;
-  return next;
-}
-
-/** Клиентке қайтарылатын қауіпсіз көрініс — кілт ешқашан кірмейді. */
-function publicView(settings) {
-  const apiKey = secureStore.decrypt(settings.apiKeyEncrypted);
-  return {
-    baseUrl: settings.baseUrl,
-    model: settings.model,
-    systemPrompt: settings.systemPrompt,
-    temperature: settings.temperature,
-    maxTokens: settings.maxTokens,
-    hasApiKey: Boolean(apiKey),
-    apiKeyHint: apiKey ? secureStore.maskKey(apiKey) : '',
-    updatedAt: settings.updatedAt,
-    updatedBy: settings.updatedBy
-  };
-}
-
-module.exports = { defaultSettings, normalize, get, update, publicView };
+module.exports = { defaultSettings, get, systemPrompt, DEFAULT_SYSTEM_PROMPT };

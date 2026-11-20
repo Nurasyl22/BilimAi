@@ -3,18 +3,16 @@
 /**
  * Нақты AI моделімен байланыс — OpenAI-үйлесімді Chat Completions API.
  *
- * Пайдаланушы басқару панелінде енгізген баптаулар қолданылады:
- *   baseUrl  — мысалы https://api.openai.com/v1 (немесе кез келген үйлесімді прокси);
- *   apiKey   — құпия кілт (дерекқорда шифрланған);
- *   model    — мысалы gpt-4o-mini, deepseek-chat, llama-3.3-70b, qwen-max …
+ * Пайдаланушы сервердің орта айнымалыларында енгізген баптаулар қолданылады:
+ *   AI_BASE_URL  — мысалы https://api.openai.com/v1 (немесе кез келген үйлесімді прокси);
+ *   AI_API_KEY   — құпия кілт (тек env-те, дерекқорға жазылмайды);
+ *   AI_MODEL     — мысалы gpt-4o-mini, deepseek-chat, llama-3.3-70b, qwen-max …
  *
  * Әдіс: SSE streaming қолданылады (stream: true) — жауап құрылған сайын
  * клиентке бірден жеткізіледі. Streaming істемесе — бір блокта қайтарылады.
  * Ешқандай дайын жауаптар мен жасанды алгоритмдер ЖОҚ: модель жауап бермесе,
  * нақты қате хабарламасы қайтарылады.
  */
-
-const secureStore = require('./secure-store');
 
 const REQUEST_TIMEOUT_MS = 120000;
 const MAX_TOKENS_DEFAULT = 1024;
@@ -56,7 +54,7 @@ function normalizeMessages(input) {
 function resolveCredentials(settings) {
   const baseUrl = trimBase(settings && settings.baseUrl);
   const model = String((settings && settings.model) || '').trim();
-  const apiKey = secureStore.decrypt(settings && settings.apiKeyEncrypted);
+  const apiKey = String((settings && settings.apiKey) || '').trim();
   return { baseUrl, model, apiKey };
 }
 

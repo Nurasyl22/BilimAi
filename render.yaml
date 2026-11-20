@@ -1,6 +1,6 @@
 # BilimAI — Render Blueprint
 # Репозиторийде осы файл болғанда Render-де «New → Blueprint» жеткілікті:
-# сервис баптаулары өздігінен қолданылады, тек DATABASE_URL сұралады.
+# сервис баптаулары өздігінен қолданылады, тек құпия мәндер сұралады.
 
 services:
   - type: web
@@ -12,9 +12,13 @@ services:
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        sync: false        # мәнді Render Dashboard-та қолмен енгізесіз (құпия)
-      - key: ADMIN_GMAIL
-        sync: false        # әкімші email-і: FFF@example.com түрінде Render-де енгізесіз
+        sync: false        # Neon connection string — Render Dashboard-та қолмен енгізесіз (құпия)
+      - key: AI_BASE_URL
+        sync: false        # мыс. https://api.openai.com/v1
+      - key: AI_MODEL
+        sync: false        # мыс. gpt-4o-mini
+      - key: AI_API_KEY
+        sync: false        # провайдердің құпия кілті
       - key: NODE_ENV
         value: production
       - key: COOKIE_SECURE

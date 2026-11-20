@@ -3,31 +3,27 @@
 /**
  * AI маршруттары.
  *
- *  GET   /api/ai/settings    — баптауларды оқу (кілтсіз, mask-пен)   [ADMIN_GMAIL]
- *  PATCH /api/ai/settings    — баптауларды сақтау                   [ADMIN_GMAIL]
- *  POST  /api/ai/test        — байланысты тексеру (шағын ping)      [ADMIN_GMAIL]
- *  POST  /api/ai/chat        — AI мұғалім чаты (SSE ағыны)          [кез келген кірген]
- *  POST  /api/ai/notes       — конспект JSON                        [кез келген кірген]
- *  POST  /api/ai/quiz        — тест сұрақтары JSON                  [кез келген кірген]
+ *  POST /api/ai/chat    — AI мұғалім чаты (SSE ағыны)
+ *  POST /api/ai/notes   — конспект JSON
+ *  POST /api/ai/quiz    — тест сұрақтары JSON
+ *
+ * AI баптаулары (Base URL, модель, кілт) тек орта айнымалылардан оқылады:
+ * AI_BASE_URL, AI_MODEL, AI_API_KEY (қалауыңыз бойынша AI_SYSTEM_PROMPT,
+ * AI_TEMPERATURE, AI_MAX_TOKENS). Баптауларға арналған HTTP маршруты жоқ.
  *
  * Барлық жауап нақты таңдалған моделден келеді: дайын жауаптар, кілт сөз
  * сәйкестендіру, жасанды «білім базалары» — жоқ.
  */
 
-const { loadDb, saveDb } = require('../lib/store');
 const aiSettings = require('../lib/ai-settings');
 const provider = require('../lib/ai-provider');
-const { sendJson, sendError, readBody, isAdminEmail } = require('../lib/utils');
+const { sendJson, sendError, readBody } = require('../lib/utils');
 const { getSession, parseCookies, SESSION_COOKIE } = require('../lib/auth');
 
 /* ------------------------------------------------------------ көмекші */
 
 function currentUser(req) {
   return getSession(parseCookies(req.headers.cookie || '')[SESSION_COOKIE]);
-}
-
-function publicSettings() {
-  return aiSettings.publicView(aiSettings.get(loadDb()));
 }
 
 function sendSseStart(res) {
@@ -55,12 +51,10 @@ function sseError(res, status, message, code) {
   }
 }
 
-/** Чат жүйелік промпты: платформа контексті + әкімші промпты. */
+/** Чат жүйелік промпты: платформа контексті + env-тегі жүйелік промпт. */
 function chatMessages(history, userPrompt, lang) {
-  const settings = aiSettings.get(loadDb());
   const base = [
-    settings.systemPrompt ||
-      'Сен — BilimAI платформасының мұғалімісің. Оқушыға көмек бересің.',
+    aiSettings.systemPrompt(),
     `Ағымдағы интерфейс тілі: ${lang}. Оқушы басқа тілде жазса, сол тілде жауап бер.`,
     'Бұл BilimAI білім беру платформасы; оқушыларға мектеп пәндері бойынша көмек бер.'
   ].filter(Boolean);
@@ -85,47 +79,13 @@ async function handleAiRoutes(req, res, url) {
   const user = currentUser(req);
   if (!user) return sendError(res, 401, 'Алдымен аккаунтыңа кір.');
 
-  const db = loadDb();
-  const settings = aiSettings.get(db);
+  const settings = aiSettings.get();
   const missing = provider.missingFields(settings);
-
-  /* ----------------------------------- баптаулар (тек ADMIN_GMAIL email) */
-  const isAdminRoute = pathname === '/api/ai/settings' || pathname === '/api/ai/test';
-  if (isAdminRoute && !isAdminEmail(user.user.email)) {
-    return sendError(res, 403, 'Бұл бөлім тек әкімші email-іне арналған.');
-  }
-
-  if (pathname === '/api/ai/settings' && method === 'GET') {
-    return sendJson(res, 200, { ok: true, settings: publicSettings(), missing });
-  }
-
-  if (pathname === '/api/ai/settings' && (method === 'PATCH' || method === 'PUT')) {
-    const body = await readBody(req);
-    const next = await aiSettings.update(db, body || {}, user.user);
-    await saveDb();
-
-    const nextMissing = provider.missingFields(next);
-    // Егер баптаулар толық болса — әкімші бірден байланысты тексере алатындай
-    // ақпарат қайтарамыз (өзі ping жібермей-ақ біледі).
-    return sendJson(res, 200, { ok: true, settings: aiSettings.publicView(next), missing: nextMissing });
-  }
-
-  if (pathname === '/api/ai/test' && method === 'POST') {
-    if (missing.length) {
-      return sendError(res, 400, `Алдымен баптауларды толтыр: ${missing.join(', ')}`);
-    }
-    try {
-      const result = await provider.testConnection(settings);
-      return sendJson(res, 200, { ok: true, ...result });
-    } catch (err) {
-      return sendError(res, err.status || 502, err.message || 'Байланыс сәтсіз.');
-    }
-  }
 
   /* ---------------------------------------------- чат: SSE ағыны */
   if (pathname === '/api/ai/chat' && method === 'POST') {
     if (missing.length) {
-      return sendError(res, 503, 'AI әлі бапталмаған. Әкімші баптауларды толтыруы керек.', {
+      return sendError(res, 503, 'AI әлі бапталмаған. Сервер ортасында AI_BASE_URL, AI_MODEL және AI_API_KEY болуы керек.', {
         code: 'AI_NOT_CONFIGURED'
       });
     }
@@ -173,7 +133,7 @@ async function handleAiRoutes(req, res, url) {
   /* ---------------------------------------------- конспект */
   if (pathname === '/api/ai/notes' && method === 'POST') {
     if (missing.length) {
-      return sendError(res, 503, 'AI әлі бапталмаған. Әкімші баптауларды толтыруы керек.', {
+      return sendError(res, 503, 'AI әлі бапталмаған. Сервер ортасында AI_BASE_URL, AI_MODEL және AI_API_KEY болуы керек.', {
         code: 'AI_NOT_CONFIGURED'
       });
     }
@@ -247,7 +207,7 @@ async function handleAiRoutes(req, res, url) {
   /* ---------------------------------------------- тест сұрақтары */
   if (pathname === '/api/ai/quiz' && method === 'POST') {
     if (missing.length) {
-      return sendError(res, 503, 'AI әлі бапталмаған. Әкімші баптауларды толтыруы керек.', {
+      return sendError(res, 503, 'AI әлі бапталмаған. Сервер ортасында AI_BASE_URL, AI_MODEL және AI_API_KEY болуы керек.', {
         code: 'AI_NOT_CONFIGURED'
       });
     }

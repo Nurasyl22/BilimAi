@@ -209,7 +209,11 @@ function cookieOf(res) {
   ok(`path traversal қорғалған (${traversal.status})`);
 
   await new Promise((resolve) => server.close(resolve));
-  console.log(`\nSMOKE OK: ${passed}/15 өтті`);
+  // Тіркелген санын нақты тексереміз: тексеру үнсіз қосылып/алынып қалса,
+  // «16/15 өтті» деген сияқты жаңылыстыратын есеп шықпауы үшін.
+  const EXPECTED = 16;
+  assert.strictEqual(passed, EXPECTED, `күтілген тексеру саны ${EXPECTED}, орындалды ${passed}`);
+  console.log(`\nSMOKE OK: ${passed}/${EXPECTED} өтті`);
   process.exit(0);
 })().catch((err) => {
   console.error('\nSMOKE FAIL:', err.message);

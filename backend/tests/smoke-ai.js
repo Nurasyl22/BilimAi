@@ -4,13 +4,14 @@
  * AI маршруттарының smoke-тесті — нақты AI провайдерінің орнына жергілікті
  * OpenAI-үйлесімді mock-сервер қолданылады (SSE ағынымен).
  *
+ * Баптаулар ТЕК орта айнымалылардан келеді: AI_BASE_URL, AI_MODEL, AI_API_KEY.
+ *
  * Тексеріледі:
- *   • баптаулар тек ADMIN_GMAIL email-іне ашық (басқа → 403);
- *   • API кілті дерекқорда тек шифрланған түрде сақталады;
- *   • GET/PATCH /api/ai/settings + кілт хинті;
- *   • POST /api/ai/test — mock-серверге ping;
+ *   • баптаулар env-ден оқылады (AI_TEMPERATURE/AI_MAX_TOKENS қоса);
+ *   • бапталмаған кезде чат/notes/quiz → 503 AI_NOT_CONFIGURED;
  *   • POST /api/ai/chat — SSE ағынымен дельталар келеді;
- *   • POST /api/ai/notes және /api/ai/quiz — модельден JSON келеді.
+ *   • POST /api/ai/notes және /api/ai/quiz — модельден JSON келеді;
+ *   • провайдер қатесі (дұрыс емес кілт) нақты хабарламамен қайтарылады.
  *
  * Іске қосу: node backend/tests/smoke-ai.js
  */
@@ -21,7 +22,7 @@ const path = require('path');
 
 /* ---------- store дублі (require cache арқылы) ---------- */
 const storePath = require.resolve(path.join(__dirname, '..', 'lib', 'store.js'));
-const memDb = { users: [], sessions: {}, progress: {}, aiSettings: null, meta: { version: 2 } };
+const memDb = { users: [], sessions: {}, progress: {}, meta: { version: 2 } };
 let dbReady = false;
 
 require.cache[storePath] = {
@@ -172,6 +173,13 @@ function sseDeltas(text) {
 
 /* ---------- тесттер ---------- */
 (async () => {
+  // env-ді таза күйден бастаймыз
+  delete process.env.AI_BASE_URL;
+  delete process.env.AI_MODEL;
+  delete process.env.AI_API_KEY;
+  delete process.env.AI_TEMPERATURE;
+  delete process.env.AI_MAX_TOKENS;
+
   const mockAi = await startMockAi();
   const mockPort = mockAi.address().port;
 
@@ -191,65 +199,42 @@ function sseDeltas(text) {
   });
   assert.strictEqual(reg.status, 201);
   const studentCookie = cookieOf(reg);
-  ok('оқушы тіркелді');
+  assert.strictEqual(reg.json.isAdmin, undefined, 'session жауабында isAdmin енді болмауы керек');
+  ok('оқушы тіркелді (жауапта isAdmin жоқ)');
 
-  /* 2. оқушыға баптаулар жабық (оқушыны тіркегенше ADMIN_GMAIL бос тұруы керек) */
-  delete process.env.ADMIN_GMAIL;
-  const forbidden = await request(port, 'GET', '/api/ai/settings', { cookie: studentCookie });
-  assert.strictEqual(forbidden.status, 403);
-  ok('баптаулар әкімші email-сіз кез келгенге → 403');
-
-  /* 3. бапталмаған кезде чат → 503 AI_NOT_CONFIGURED */
+  /* 2. баптаулар env-де жоқ — кез келген AI шақыруы 503 */
   const notConfigured = await request(port, 'POST', '/api/ai/chat', {
     cookie: studentCookie,
     body: { prompt: 'Сәлем' }
   });
   assert.strictEqual(notConfigured.status, 503);
   assert.strictEqual(notConfigured.json.code, 'AI_NOT_CONFIGURED');
-  ok('бапталмаған чат → 503 AI_NOT_CONFIGURED');
-
-  /* 3b. сессияда isAdmin=false */
-  const sessStudent = await request(port, 'GET', '/api/auth/session', { cookie: studentCookie });
-  assert.strictEqual(sessStudent.json.isAdmin, false);
-  ok('оқушы сессиясында isAdmin=false');
-
-  /* 4. әкімші тіркеледі — email ADMIN_GMAIL-де тұрады (рөл ұғымы жоқ) */
-  const adminEmail = `ai-admin+${Date.now()}@test.kz`;
-  process.env.ADMIN_GMAIL = adminEmail;
-  const regAdmin = await request(port, 'POST', '/api/auth/register', {
-    body: { name: 'AI Admin', email: adminEmail, password: 'secret123', language: 'kk' }
+  const notesFail = await request(port, 'POST', '/api/ai/notes', {
+    cookie: studentCookie,
+    body: { topic: 'Фотосинтез' }
   });
-  assert.strictEqual(regAdmin.status, 201);
-  const adminCookie = cookieOf(regAdmin);
-  assert.strictEqual(regAdmin.json.isAdmin, true, 'register жауабында isAdmin=true болуы керек');
-  ok('әкімші тіркелді (ADMIN_GMAIL арқылы, рөлсіз)');
-
-  /* 5. әкімші баптауларды сақтайды — API кілтімен */
-  const saved = await request(port, 'PATCH', '/api/ai/settings', {
-    cookie: adminCookie,
-    body: {
-      baseUrl: `http://127.0.0.1:${mockPort}/v1`,
-      model: 'mock-model-1',
-      apiKey: 'test-key-9876',
-      temperature: 0.5,
-      maxTokens: 512
-    }
+  assert.strictEqual(notesFail.status, 503);
+  const quizFail = await request(port, 'POST', '/api/ai/quiz', {
+    cookie: studentCookie,
+    body: { topic: 'Фотосинтез' }
   });
-  assert.strictEqual(saved.status, 200);
-  assert.strictEqual(saved.json.settings.model, 'mock-model-1');
-  assert.strictEqual(saved.json.settings.hasApiKey, true);
-  assert.strictEqual(saved.json.settings.apiKeyHint, '••••9876');
-  assert.strictEqual(saved.json.missing.length, 0);
-  assert.ok(!('apiKey' in saved.json.settings), 'жауапта apiKey өрісі болмауы керек');
-  ok('баптаулар сақталды (кілт хинтпен, ашық кілтсіз)');
+  assert.strictEqual(quizFail.status, 503);
+  ok('env бос → chat/notes/quiz барлығы 503 AI_NOT_CONFIGURED');
 
-  /* 6. кілт дерекқорда тек шифрланған */
-  const storedEnc = memDb.aiSettings.apiKeyEncrypted;
-  assert.ok(storedEnc.startsWith('v1:'), 'кілт v1:iv:tag:... форматында');
-  assert.ok(!storedEnc.includes('test-key-9876'), 'ашық кілт дерекқорда болмауы керек');
-  ok('API кілті дерекқорда AES-256-GCMмен шифрланған');
+  /* 2b. ескі баптаулар маршруты енді жоқ */
+  const oldSettings = await request(port, 'GET', '/api/ai/settings', { cookie: studentCookie });
+  assert.strictEqual(oldSettings.status, 404, 'GET /api/ai/settings жойылды (404)');
+  const oldTest = await request(port, 'POST', '/api/ai/test', { cookie: studentCookie });
+  assert.strictEqual(oldTest.status, 404, 'POST /api/ai/test жойылды (404)');
+  ok('«AI баптаулары» API маршруттары жойылған (404)');
 
-  /* 7. оқушы сақталған баптауларды оқи алмайды, бірақ чат істейді */
+  /* 3. env арқылы баптаймыз (mock серверге) */
+  process.env.AI_BASE_URL = `http://127.0.0.1:${mockPort}/v1`;
+  process.env.AI_MODEL = 'mock-model-1';
+  process.env.AI_API_KEY = 'test-key-9876';
+  ok('env арқылы баптаулар орнатылды (код өзгеріссіз, қайта іске қосудың қажеті жоқ)');
+
+  /* 4. чат — SSE ағынымен */
   const chat = await request(port, 'POST', '/api/ai/chat', {
     cookie: studentCookie,
     body: { prompt: 'Фотосинтез дегеніміз не?', lang: 'kk' }
@@ -261,13 +246,7 @@ function sseDeltas(text) {
   assert.ok(full.includes('Фотосинтез'), 'жауапта модель мәтіні болуы керек');
   ok(`чат SSE ағынымен жұмыс істейді (${deltas.length} дельта)`);
 
-  /* 8. байланыс тесті */
-  const test = await request(port, 'POST', '/api/ai/test', { cookie: adminCookie });
-  assert.strictEqual(test.status, 200);
-  assert.strictEqual(test.json.ok, true);
-  ok('POST /api/ai/test → 200 (mock провайдер жауап берді)');
-
-  /* 9. конспект */
+  /* 5. конспект */
   const notes = await request(port, 'POST', '/api/ai/notes', {
     cookie: studentCookie,
     body: { topic: 'Фотосинтез', subject: 'biology', level: 'school', lang: 'kk' }
@@ -277,7 +256,7 @@ function sseDeltas(text) {
   assert.ok(notes.json.note.summary.length > 5);
   ok('конспект модельден JSON түрінде келді');
 
-  /* 10. тест сұрақтары */
+  /* 6. тест сұрақтары */
   const quiz = await request(port, 'POST', '/api/ai/quiz', {
     cookie: studentCookie,
     body: { topic: 'Фотосинтез', count: 5, lang: 'kk' }
@@ -287,34 +266,41 @@ function sseDeltas(text) {
   assert.strictEqual(quiz.json.questions[0].correct, 1);
   ok('тест сұрақтары модельден келді');
 
-  /* 11. кілт ауыстыру: бос мән кілтті өшіреді */
-  const cleared = await request(port, 'PATCH', '/api/ai/settings', {
-    cookie: adminCookie,
-    body: { apiKey: '' }
-  });
-  assert.strictEqual(cleared.status, 200);
-  assert.strictEqual(cleared.json.settings.hasApiKey, false);
-  const brokenChat = await request(port, 'POST', '/api/ai/chat', {
-    cookie: studentCookie,
-    body: { prompt: 'Сәлем' }
-  });
-  assert.strictEqual(brokenChat.status, 503);
-  ok('кілтті өшіру → чат қайта 503');
+  /* 7. AI_TEMPERATURE / AI_MAX_TOKENS env-ден оқылады */
+  const { get } = require(path.join(__dirname, '..', 'lib', 'ai-settings.js'));
+  process.env.AI_TEMPERATURE = '1.5';
+  process.env.AI_MAX_TOKENS = '777';
+  const tuned = get();
+  assert.strictEqual(tuned.temperature, 1.5);
+  assert.strictEqual(tuned.maxTokens, 777);
+  delete process.env.AI_TEMPERATURE;
+  delete process.env.AI_MAX_TOKENS;
+  const defaults = get();
+  assert.strictEqual(defaults.temperature, 0.6);
+  assert.strictEqual(defaults.maxTokens, 1024);
+  ok('AI_TEMPERATURE / AI_MAX_TOKENS env-ден оқылады (қате болса әдепкі)');
 
-  /* 12. дұрыс емес кілт → провайдер қатесі нақты қайтарылады */
-  await request(port, 'PATCH', '/api/ai/settings', {
-    cookie: adminCookie,
-    body: { apiKey: 'wrong-key' }
+  /* 8. дұрыс емес кілт → провайдер қатесі нақты қайтарылады */
+  process.env.AI_API_KEY = 'wrong-key';
+  const badKey = await request(port, 'POST', '/api/ai/chat', {
+    cookie: studentCookie,
+    body: { prompt: 'Сәлем', lang: 'kk' }
   });
-  const badKey = await request(port, 'POST', '/api/ai/test', { cookie: adminCookie });
   assert.strictEqual(badKey.status, 502);
   assert.ok(badKey.json.error.includes('401'), 'провайдер қатесі көрінуі керек');
+  process.env.AI_API_KEY = 'test-key-9876';
   ok('дұрыс емес кілт → нақты қате хабарламасы (дайын жауап жоқ)');
 
   await new Promise((resolve) => server.close(resolve));
   mockAi.close();
-  delete process.env.ADMIN_GMAIL;
-  console.log(`\nAI SMOKE OK: ${passed}/13 өтті`);
+  delete process.env.AI_BASE_URL;
+  delete process.env.AI_MODEL;
+  delete process.env.AI_API_KEY;
+  // Тіркелген санын нақты тексереміз — үнсіз өткізіліп кеткен тексеру
+  // «9/10 өтті» деп жаңылыстырмас үшін.
+  const EXPECTED = 9;
+  assert.strictEqual(passed, EXPECTED, `күтілген тексеру саны ${EXPECTED}, орындалды ${passed}`);
+  console.log(`\nAI SMOKE OK: ${passed}/${EXPECTED} өтті`);
   process.exit(0);
 })().catch((err) => {
   console.error('\nAI SMOKE FAIL:', err.message);

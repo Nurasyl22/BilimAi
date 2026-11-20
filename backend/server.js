@@ -20,7 +20,6 @@ const path = require('path');
 
 const store = require('./lib/store');
 const { SESSION_COOKIE, getSession, parseCookies } = require('./lib/auth');
-const { adminEmails } = require('./lib/utils');
 const { handleApi } = require('./routes/api');
 const { handleAiRoutes } = require('./routes/ai');
 
@@ -338,11 +337,16 @@ async function start() {
   console.log(`  Health:   ${base}/health`);
   console.log(`  Дерекқор: PostgreSQL (app_state)`);
 
-  const admins = adminEmails();
-  if (admins.length) {
-    console.log(`  Әкімші email: ${admins.join(', ')}`);
+  // AI баптаулары тек орта айнымалылардан келеді — журналда тек күйін көрсетеміз.
+  const aiConfigured = Boolean(
+    String(process.env.AI_BASE_URL || '').trim() &&
+      String(process.env.AI_MODEL || '').trim() &&
+      String(process.env.AI_API_KEY || '').trim()
+  );
+  if (aiConfigured) {
+    console.log(`  AI:       ${String(process.env.AI_MODEL || '').trim()} (env арқылы бапталған)`);
   } else {
-    console.log(`  Әкімші email: ОРНАТЫЛМАҒАН (ADMIN_GMAIL) — «AI баптаулары» беті ешкімге ашылмайды`);
+    console.log(`  AI:       БАПТАЛМАҒАН — AI_BASE_URL, AI_MODEL, AI_API_KEY керек (HOSTING.md, 5a)`);
   }
 
   server.on('error', (err) => {

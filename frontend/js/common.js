@@ -52,9 +52,6 @@
     saveQuiz: (body) => request('/api/progress', { method: 'POST', body }),
     clearProgress: () => request('/api/progress', { method: 'DELETE' }),
     noteCreated: () => request('/api/notes/created', { method: 'POST' }),
-    aiSettings: () => request('/api/ai/settings'),
-    saveAiSettings: (body) => request('/api/ai/settings', { method: 'PATCH', body }),
-    testAi: () => request('/api/ai/test', { method: 'POST' }),
     generateNotes: (body) => request('/api/ai/notes', { method: 'POST', body }),
     generateQuiz: (body) => request('/api/ai/quiz', { method: 'POST', body })
   };
@@ -167,14 +164,12 @@
     { key: 'progress', href: 'progress.html', icon: 'chart', label: 'nav.progress' },
     { section: 'nav.section.account' },
     { key: 'profile', href: 'profile.html', icon: 'user', label: 'nav.profile' },
-    { key: 'aisettings', href: 'ai-settings.html', icon: 'settings', label: 'nav.aisettings', adminOnly: true },
     { key: 'about', href: 'about.html', icon: 'info', label: 'nav.about' }
   ];
 
   const Shell = {
     user: null,
     progress: null,
-    isAdmin: false,
     pageKey: '',
     /** Беттер тіл ауысқанда динамикалық мәтінді қайта салу үшін орнатады. */
     onRefresh: null,
@@ -196,7 +191,6 @@
       }
       this.user = session.user;
       this.progress = session.progress;
-      this.isAdmin = Boolean(session.isAdmin);
 
       // тіл: бұл құрылғыда таңдалған тіл басым
       let lang = null;
@@ -246,11 +240,10 @@
           </a>
           <nav class="nav" aria-label="BilimAI">
             ${NAV.map((item) => {
+              // бөлім тақырыбы
               if (item.section) {
                 return `<div class="nav-section" data-i18n="${item.section}">${I18n.t(item.section)}</div>`;
               }
-              // AI баптаулары — тек әкімші email-іне көрінеді (сервер шешеді)
-              if (item.adminOnly && !this.isAdmin) return '';
               const active = item.key === this.pageKey ? ' active' : '';
               const current = item.key === this.pageKey ? ' aria-current="page"' : '';
               return `<a class="nav-item${active}" href="${item.href}"${current}>
@@ -269,7 +262,7 @@
               <span class="avatar avatar-${escapeHtml(user.avatarColor)}">${escapeHtml(user.initials)}</span>
               <span class="profile-mini-text">
                 <strong>${escapeHtml(user.name)}</strong>
-                <small data-i18n="${this.isAdmin ? 'profile.role.admin' : 'profile.role.student'}">${I18n.t(this.isAdmin ? 'profile.role.admin' : 'profile.role.student')}</small>
+                <small data-i18n="profile.role.student">${I18n.t('profile.role.student')}</small>
               </span>
             </a>
             <button class="logout-btn" type="button" id="logoutBtn" data-i18n-title="common.logout" title="${I18n.t('common.logout')}">
