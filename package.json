@@ -7,8 +7,10 @@
     "node": ">=18"
   },
   "scripts": {
-    "postinstall": "npm --prefix backend install --omit=dev",
     "start": "node backend/server.js",
     "import-db": "node backend/tools/import-db.js"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
   }
 }

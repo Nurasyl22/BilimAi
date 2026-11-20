@@ -157,6 +157,89 @@ function loadSeed() {
   }
 }
 
+function isReadOnlyError(err) {
+  return /read-only/i.test(String(err && err.message));
+}
+
+/**
+ * Байланыс не кім ретінде ашылғанын анықтайды — диагностиканы дәл көрсету
+ * үшін (қате пароль ме, оқуға ғана рөл ме, ұйықтап қалған compute ме).
+ */
+async function probeConnection() {
+  try {
+    const found = await pool.query(
+      `SELECT current_user AS role,
+              current_database() AS db,
+              current_setting('transaction_read_only') AS read_only`
+    );
+    const row = found.rows[0] || {};
+    return `role=${row.role || '?'}, database=${row.db || '?'}, read_only=${row.read_only || '?'}`;
+  } catch {
+    return '';
+  }
+}
+
+async function failStart(err) {
+  console.error('');
+  console.error('════════════════════════════════════════════════════════════════');
+  console.error('  СЕРВЕР ІСКЕ ҚОСЫЛМАДЫ: дерекқорға қосылу мүмкін болмады');
+  console.error('════════════════════════════════════════════════════════════════');
+  console.error('');
+  console.error(`  Себеп: ${err.message}`);
+
+  const facts = await probeConnection();
+  if (facts) console.error(`  Байланыс: ${facts}`);
+  console.error('');
+
+  if (isReadOnlyError(err) || /read_only=on/.test(facts)) {
+    console.error('  Байланыс ОҚУҒА ҒАНА (read-only) режимде ашылды:');
+    console.error('  хост пен пароль дұрыс, бірақ бұл connection string жазуға');
+    console.error('  рұқсат бермейді. Neon-да бұл әдетте мыналардың бірі:');
+    console.error('    • Connect терезесінде Read-only немесе оқу репликасы');
+    console.error('      (read replica) endpoint таңдалған;');
+    console.error('    • neondb_read_only сияқты оқу ролі таңдалған.');
+    console.error('');
+    console.error('  Не істеу керек:');
+    console.error('    1) Neon → Dashboard → Connect: Branch=main, Database=neondb,');
+    console.error('       Role=neondb_owner, Read-only=өшірулі екенін тексеріңіз;');
+    console.error('    2) Roles бөлімінде neondb_owner → Reset password, жаңа');
+    console.error('       connection string-ті көшіріңіз;');
+    console.error('    3) Render → Environment → DATABASE_URL жаңартыңыз — Render');
+    console.error('       өзі қайта деплой жасайды.');
+  } else {
+    console.error('  Тексеріңіз:');
+    console.error('    • DATABASE_URL дұрыс па (пароль, хост, база атауы);');
+    console.error('    • Neon жобасы ұйықтап қалмаған ба;');
+    console.error('    • платформадан сыртқа 5432 портына шығу рұқсат па.');
+  }
+  console.error('');
+  console.error('  Толық нұсқаулық: HOSTING.md');
+  console.error('════════════════════════════════════════════════════════════════');
+  console.error('');
+  process.exit(1);
+}
+
+async function bootOnce() {
+  await pool.query(
+    `CREATE TABLE IF NOT EXISTS app_state (
+       state_key TEXT PRIMARY KEY,
+       state_value JSONB NOT NULL,
+       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+     )`
+  );
+
+  const found = await pool.query('SELECT state_value FROM app_state WHERE state_key = $1', [STATE_KEY]);
+
+  if (found.rows.length) {
+    cache = normalize(found.rows[0].state_value);
+    console.log(`[store] дерекқордан жүктелді: ${cache.users.length} аккаунт`);
+  } else {
+    cache = loadSeed();
+    await writeNow();
+    console.log(`[store] бос дерекқор бастапқы күймен толтырылды: ${cache.users.length} аккаунт`);
+  }
+}
+
 /**
  * Сервер іске қосылар алдында бір рет шақырылады: кестені дайындайды,
  * жазбаны оқиды, бос болса seed-тен бастайды.
@@ -167,40 +250,23 @@ async function init(options = {}) {
   pool = options.pool || createPool();
 
   try {
-    await pool.query(
-      `CREATE TABLE IF NOT EXISTS app_state (
-         state_key TEXT PRIMARY KEY,
-         state_value JSONB NOT NULL,
-         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-       )`
-    );
-
-    const found = await pool.query('SELECT state_value FROM app_state WHERE state_key = $1', [STATE_KEY]);
-
-    if (found.rows.length) {
-      cache = normalize(found.rows[0].state_value);
-      console.log(`[store] дерекқордан жүктелді: ${cache.users.length} аккаунт`);
-    } else {
-      cache = loadSeed();
-      await writeNow();
-      console.log(`[store] бос дерекқор бастапқы күймен толтырылды: ${cache.users.length} аккаунт`);
-    }
+    await bootOnce();
   } catch (err) {
-    console.error('');
-    console.error('════════════════════════════════════════════════════════════════');
-    console.error('  СЕРВЕР ІСКЕ ҚОСЫЛМАДЫ: дерекқорға қосылу мүмкін болмады');
-    console.error('════════════════════════════════════════════════════════════════');
-    console.error('');
-    console.error(`  Себеп: ${err.message}`);
-    console.error('');
-    console.error('  Тексеріңіз:');
-    console.error('    • DATABASE_URL дұрыс па (пароль, хост, база атауы);');
-    console.error('    • Neon жобасы ұйықтап қалмаған ба;');
-    console.error('    • платформадан сыртқа 5432 портына шығу рұқсат па.');
-    console.error('');
-    console.error('════════════════════════════════════════════════════════════════');
-    console.error('');
-    process.exit(1);
+    // Read-only сессия кейде ALTER ROLE/ALTER DATABASE деңгейінде қойылады —
+    // мұны сессия ішінде өшіруге болады. Бір рет байқап көреміз; реплика
+    // endpoint болса бұл көмектеспейді және failStart() дәл себебін көрсетеді.
+    let lastErr = err;
+    if (isReadOnlyError(err)) {
+      try {
+        await pool.query('SET default_transaction_read_only = off');
+        await bootOnce();
+        ready = true;
+        return cache;
+      } catch (retryErr) {
+        lastErr = retryErr;
+      }
+    }
+    await failStart(lastErr);
   }
 
   ready = true;

@@ -142,9 +142,22 @@ Render → **Settings → Custom Domains** → өз доменін қосу, DNS
 **Аккаунттар деплойда жоғалады ма?**
 Жоқ — олар Neon-да. Дәл осы мақсат үшін жергілікті файл режимі алынды.
 
-**«Сервер іске қосылмады: DATABASE_URL орнатылмаған» деп жатыр.**
-Дәл осылай болуы керек: бұл жоба тек дерекқормен істейді. Render
-Environment-ке `DATABASE_URL` қосып, қайта деплой жасаңыз.
+**«Сервер іске қосылмады: дерекқорға қосылу мүмкін болмады — cannot execute CREATE TABLE in a read-only transaction» деп жатыр.**
+Байланыс **оқуға ғана (read-only)** режимде ашылды — пароль дұрыс, бірақ
+бұл connection string жазуға рұқсат бермейді. Neon-да мынаны тексеріңіз:
+
+1. Neon → **Dashboard → Connect**: Branch = `main`, Database = `neondb`,
+   Role = `neondb_owner`, **Read-only = өшірулі** болуы керек.
+2. Егер connection string-те `role=neondb_read_only` немесе
+   `-ro` / `read-replica` белгілері болса — бұл оқу ролі/репликасы.
+   Оны қолданбаңыз.
+3. Roles бөлімінде `neondb_owner` → **Reset password** басып, жаңа
+   connection string-ті көшіріңіз.
+4. Render → **Environment** → `DATABASE_URL` жаңартыңыз — Render өзі
+   қайта деплой жасайды.
+
+(Сервер мұндай жағдайды дәл анықтап, журналада `role=...`,
+`read_only=...` мәліметтерін көрсетеді.)
 
 **Free Render ұйықтайды ма?**
 Иә, 15 минут сұраныс болмаса сервис ұйықтап, бірінші сұраныс 30–60
