@@ -21,6 +21,7 @@ const path = require('path');
 const store = require('./lib/store');
 const { SESSION_COOKIE, getSession, parseCookies } = require('./lib/auth');
 const { handleApi } = require('./routes/api');
+const { handleAiRoutes } = require('./routes/ai');
 
 const rawPort = Number(process.env.PORT);
 const PORT = Number.isInteger(rawPort) && rawPort > 0 && rawPort < 65536 ? rawPort : 8080;
@@ -185,6 +186,28 @@ async function requestHandler(req, res) {
   }
 
   /* ------------------------------------------------------------ API */
+  if (pathname.startsWith('/api/ai/')) {
+    try {
+      await handleAiRoutes(req, res, { pathname, searchParams: query });
+    } catch (err) {
+      const status = err && err.status ? err.status : 500;
+      if (!res.headersSent) {
+        res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message || 'Сервер қатесі' }));
+      } else {
+        try {
+          res.write(`data: ${JSON.stringify({ type: 'error', error: err.message || 'Сервер қатесі' })}\n\n`);
+          res.write('data: [DONE]\n\n');
+          res.end();
+        } catch {
+          /* ағын үзілген */
+        }
+      }
+      if (status >= 500) console.error('[api:ai]', err);
+    }
+    return;
+  }
+
   if (pathname.startsWith('/api/')) {
     try {
       await handleApi(req, res, { pathname, searchParams: query });

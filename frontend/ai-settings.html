@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <title>BilimAI — AI баптаулары</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-intro">
+          <div>
+            <h1 data-i18n="nav.aisettings">AI баптаулары</h1>
+            <p data-i18n="topbar.aisettings.sub">Модель, API кілті және Base URL</p>
+          </div>
+        </div>
+
+        <div class="aisettings-grid">
+          <section class="card" aria-labelledby="aiFormTitle">
+            <div class="card-title">
+              <h2 id="aiFormTitle" data-i18n="ai.form.title">AI провайдер баптаулары</h2>
+              <span class="badge" id="aiStatusBadge" data-i18n="ai.status.unknown">Күй белгісіз</span>
+            </div>
+
+            <div class="ai-callout" id="aiNotConfigured" hidden>
+              <strong data-i18n="ai.callout.title">AI әлі бапталмаған</strong>
+              <p data-i18n="ai.callout.text">Оқушыларға чат, конспект және тест жұмыс істеуі үшін төмендегі өрістерді толтырыңыз. Кез келген OpenAI-үйлесімді провайдер жұмыс істейді.</p>
+            </div>
+
+            <form class="panel-form" id="aiForm" novalidate>
+              <div class="field">
+                <label for="aiBaseUrl" data-i18n="ai.field.baseUrl">Base URL</label>
+                <input class="input" type="text" id="aiBaseUrl" name="baseUrl"
+                       placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false">
+                <span class="field-hint" data-i18n="ai.field.baseUrl.hint">OpenAI-үйлесімді негізгі сілтеме. /chat/completions соңы өздігінен қосылады.</span>
+              </div>
+
+              <div class="field">
+                <label for="aiModel" data-i18n="ai.field.model">Модель атауы</label>
+                <input class="input" type="text" id="aiModel" name="model"
+                       placeholder="gpt-4o-mini, deepseek-chat, llama-3.3-70b…" autocomplete="off" spellcheck="false">
+                <span class="field-hint" data-i18n="ai.field.model.hint">Провайдердің нақты модель ID-сі. Модельді өзгерту үшін жаңа атау жазып сақтаңыз.</span>
+              </div>
+
+              <div class="field">
+                <label for="aiApiKey" data-i18n="ai.field.apiKey">API Key</label>
+                <div class="input-key-row">
+                  <input class="input" type="password" id="aiApiKey" name="apiKey"
+                         placeholder="sk-…" autocomplete="new-password" spellcheck="false">
+                  <button class="btn btn-ghost" type="button" id="aiKeyToggle" data-i18n-title="ai.field.show" title="Көрсету/жасыру" aria-label="Кілтті көрсету/жасыру">
+                    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <span class="field-hint" id="aiKeyHint"></span>
+                <span class="field-hint" data-i18n="ai.field.apiKey.hint">Кілт серверде AES-256-GCM арқылы шифрланып сақталады, қайта еш жерде толық көрінбейді.</span>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="aiTemperature" data-i18n="ai.field.temperature">Temperature (0–2)</label>
+                  <input class="input" type="number" id="aiTemperature" name="temperature" min="0" max="2" step="0.1" value="0.6">
+                </div>
+                <div class="field">
+                  <label for="aiMaxTokens" data-i18n="ai.field.maxTokens">Max tokens (64–8000)</label>
+                  <input class="input" type="number" id="aiMaxTokens" name="maxTokens" min="64" max="8000" step="64" value="1024">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="aiSystemPrompt" data-i18n="ai.field.systemPrompt">Жүйелік промпт</label>
+                <textarea id="aiSystemPrompt" name="systemPrompt" rows="4"></textarea>
+                <span class="field-hint" data-i18n="ai.field.systemPrompt.hint">Модельдің мінезін анықтайды. Бос қалдырсаң — әдепкі мұғалім промпты қолданылады.</span>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit" id="aiSave">
+                  <span data-i18n="common.save">Сақтау</span>
+                </button>
+                <button class="btn" type="button" id="aiTest">
+                  <span data-i18n="ai.test.btn">Байланысты тексеру</span>
+                </button>
+                <div class="message-box" id="aiMsg" role="status" aria-live="polite"></div>
+              </div>
+            </form>
+          </section>
+
+          <aside class="card side-card" aria-labelledby="aiSideTitle">
+            <h3 id="aiSideTitle" data-i18n="ai.side.title">Қауіпсіздік</h3>
+            <ul class="tip-list">
+              <li><span class="num">1</span><span data-i18n="ai.side.1">API кілт дерекқорда шифрланған (AES-256-GCM)</span></li>
+              <li><span class="num">2</span><span data-i18n="ai.side.2">Кілт браузерге толық түрде қайтарылмайды</span></li>
+              <li><span class="num">3</span><span data-i18n="ai.side.3">Баптауларды тек әкімші өзгерте алады</span></li>
+              <li><span class="num">4</span><span data-i18n="ai.side.4">AI_ENCRYPTION_KEY жоғалса — кілтті қайта енгізу керек</span></li>
+            </ul>
+            <p class="field-hint" style="margin-top:12px" data-i18n="ai.side.note">Кез келген OpenAI-үйлесімді провайдер жұмыс істейді: OpenAI, DeepSeek, OpenRouter, локальді Ollama (http://localhost:11434/v1) және т.б.</p>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/ai-settings.js"></script>
+</body>
+</html>

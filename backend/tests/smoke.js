@@ -104,11 +104,16 @@ function cookieOf(res) {
   assert.strictEqual(health.json.database, 'connected');
   ok(`health 200 (${base}/health)`);
 
-  /* 2. күзет: сессиясыз басты бет → login */
-  const guard = await request(addr.port, 'GET', '/index.html');
+  /* 2. күзет: сессиясыз қорғалған бет → login (лендинг index.html қоғамдық) */
+  const guard = await request(addr.port, 'GET', '/dashboard.html');
   assert.strictEqual(guard.status, 302);
   assert.match(guard.headers.location, /login\.html/);
-  ok('күзет: сессиясыз / → 302 login.html');
+  ok('күзет: сессиясыз dashboard.html → 302 login.html');
+
+  /* 2b. лендинг сессиясыз ашық */
+  const landing = await request(addr.port, 'GET', '/index.html');
+  assert.strictEqual(landing.status, 200);
+  ok('лендинг index.html сессиясыз 200 (қоғамдық)');
 
   /* 3. кіру беті ашық */
   const loginPage = await request(addr.port, 'GET', '/login.html');
@@ -139,16 +144,16 @@ function cookieOf(res) {
   assert.strictEqual(sess.json.user.email, email);
   ok('session: authenticated=true');
 
-  /* 7. кірген қолданушы login бетінен index-ке бағытталады */
+  /* 7. кірген қолданушы login бетінен dashboard-ке бағытталады */
   const loggedInGuard = await request(addr.port, 'GET', '/login.html', { cookie: authCookie });
   assert.strictEqual(loggedInGuard.status, 302);
-  assert.match(loggedInGuard.headers.location, /index\.html/);
-  ok('күзет: кірген қолданушы login → 302 index.html');
+  assert.match(loggedInGuard.headers.location, /dashboard\.html/);
+  ok('күзет: кірген қолданушы login → 302 dashboard.html');
 
   /* 8. қорғалған бет cookie арқылы ашылады */
-  const home = await request(addr.port, 'GET', '/index.html', { cookie: authCookie });
+  const home = await request(addr.port, 'GET', '/dashboard.html', { cookie: authCookie });
   assert.strictEqual(home.status, 200);
-  ok('index.html cookie арқылы 200');
+  ok('dashboard.html cookie арқылы 200');
 
   /* 9. прогресс сақтау */
   const quiz = await request(addr.port, 'POST', '/api/progress', {

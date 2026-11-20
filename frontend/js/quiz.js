@@ -1,7 +1,10 @@
 'use strict';
 
 /**
- * Тест беті — 5 сұрақ, жауап таңдау, нәтижені серверге сақтау.
+ * Тест беті — сұрақтарды нақты таңдалған AI моделі құрады.
+ *
+ * POST /api/ai/quiz → модель тақырып бойынша сұрақтар тізімін қайтарады →
+ * нәтиже серверге сақталады. Тіркелген сұрақтар мен дайын жауаптар ЖОҚ.
  *
  * Келісім (тесттер осыған сүйенеді):
  *   #quizCounter      — "1 / 5"
@@ -13,35 +16,10 @@
  */
 
 (function () {
-  const QUESTIONS = [
-    {
-      q: 'Фотосинтез кезінде өсімдік қандай газды сіңіреді?',
-      options: ['Оттегі (O₂)', 'Көмірқышқыл газы (CO₂)', 'Азот (N₂)', 'Сутегі (H₂)'],
-      correct: 1
-    },
-    {
-      q: 'Ньютонның екінші заңы қалай жазылады?',
-      options: ['F = m / a', 'F = m · a', 'F = a / m', 'F = m + a'],
-      correct: 1
-    },
-    {
-      q: '1/2 + 1/4 қосындысы неге тең?',
-      options: ['2/6', '3/4', '1/6', '2/4'],
-      correct: 1
-    },
-    {
-      q: 'Квадрат теңдеуде дискриминант қалай табылады?',
-      options: ['D = b² + 4ac', 'D = b² − 4ac', 'D = 2a + b', 'D = −b / 2a'],
-      correct: 1
-    },
-    {
-      q: 'Атом ядросы қандай бөлшектерден тұрады?',
-      options: ['Тек электрондардан', 'Протон мен нейтроннан', 'Тек протондардан', 'Молекулалардан'],
-      correct: 1
-    }
-  ];
+  const QUIZ_TOPIC = 'Жаратылыстану (биология, физика, химия, математика)';
+  const QUIZ_COUNT = 5;
 
-  const LETTERS = ['A', 'B', 'C', 'D'];
+  let questions = [];
 
   const card = document.getElementById('quizCard');
   const counterEl = document.getElementById('quizCounter');
@@ -62,18 +40,52 @@
   let score = 0;
   let answers = [];
   let finished = false;
+  let loading = false;
 
   function setMsg(text) {
     if (msgEl) msgEl.textContent = text || '';
   }
 
+  /* ---------------------------------------------------- модельден алу */
+  async function loadQuestions() {
+    if (loading) return;
+    loading = true;
+    finished = false;
+    index = 0;
+    score = 0;
+    answers = [];
+    selected = null;
+
+    if (card) card.classList.remove('hidden');
+    if (resultEl) resultEl.classList.add('hidden');
+    if (questionEl) questionEl.textContent = '';
+    if (answersEl) answersEl.innerHTML = '';
+    if (counterEl) counterEl.textContent = '…';
+    if (barEl) barEl.style.width = '0%';
+    if (nextBtn) nextBtn.disabled = true;
+    setMsg(I18n.t('quiz.loading'));
+
+    try {
+      const data = await API.generateQuiz({ topic: QUIZ_TOPIC, count: QUIZ_COUNT, lang: I18n.lang });
+      questions = data.questions || [];
+      if (!questions.length) throw new Error(I18n.t('tutor.error'));
+      setMsg('');
+      loading = false;
+      renderQuestion();
+    } catch (err) {
+      loading = false;
+      setMsg(`⚠ ${err.message || I18n.t('tutor.error')}`);
+    }
+  }
+
   function renderQuestion() {
-    const item = QUESTIONS[index];
+    const item = questions[index];
+    if (!item) return;
     selected = null;
     finished = false;
 
-    if (counterEl) counterEl.textContent = `${index + 1} / ${QUESTIONS.length}`;
-    if (barEl) barEl.style.width = `${((index + 1) / QUESTIONS.length) * 100}%`;
+    if (counterEl) counterEl.textContent = `${index + 1} / ${questions.length}`;
+    if (barEl) barEl.style.width = `${((index + 1) / questions.length) * 100}%`;
     if (questionEl) questionEl.textContent = item.q;
 
     if (answersEl) {
@@ -81,7 +93,7 @@
         .map(
           (option, i) => `
           <button class="answer-option" type="button" data-index="${i}">
-            <span class="letter" aria-hidden="true">${LETTERS[i]}</span>
+            <span class="letter" aria-hidden="true">${['A', 'B', 'C', 'D'][i] || '?'}</span>
             <span class="text">${UiKit.escapeHtml(option)}</span>
           </button>`
         )
@@ -91,14 +103,14 @@
     if (nextBtn) {
       nextBtn.disabled = true;
       const label = nextBtn.querySelector('span');
-      if (label) label.textContent = index === QUESTIONS.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
+      if (label) label.textContent = index === questions.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
     }
 
     setMsg('');
   }
 
   function selectOption(button) {
-    if (finished) return;
+    if (finished || loading) return;
     const chosen = Number(button.getAttribute('data-index'));
     if (!Number.isFinite(chosen)) return;
 
@@ -108,14 +120,14 @@
     });
 
     const label = nextBtn && nextBtn.querySelector('span');
-    if (label) label.textContent = index === QUESTIONS.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
+    if (label) label.textContent = index === questions.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
     if (nextBtn) nextBtn.disabled = false;
     setMsg('');
   }
 
   function showResult() {
     finished = true;
-    const total = QUESTIONS.length;
+    const total = questions.length;
     const percent = Math.round((score / total) * 100);
 
     if (card) card.classList.add('hidden');
@@ -164,14 +176,14 @@
   }
 
   function next() {
-    if (selected === null) return;
+    if (selected === null || loading) return;
 
-    const item = QUESTIONS[index];
+    const item = questions[index];
     const isCorrect = selected === item.correct;
     answers.push({ selected, correct: isCorrect });
     if (isCorrect) score += 1;
 
-    if (index < QUESTIONS.length - 1) {
+    if (index < questions.length - 1) {
       index += 1;
       renderQuestion();
       return;
@@ -180,13 +192,8 @@
   }
 
   function restart() {
-    index = 0;
-    score = 0;
-    answers = [];
-    finished = false;
-    if (resultEl) resultEl.classList.add('hidden');
-    if (card) card.classList.remove('hidden');
-    renderQuestion();
+    // қайта тапсыру = модельден жаңа сұрақтар алу
+    loadQuestions();
   }
 
   if (answersEl) {
@@ -205,14 +212,15 @@
     if (!session) return;
 
     Shell.onRefresh = () => {
-      if (finished) return;
+      if (finished || loading) return;
       // тек батырма жазуын жаңартамыз, сұрақты қайта салмаймыз
       const label = nextBtn && nextBtn.querySelector('span');
       if (label && selected !== null) {
-        label.textContent = index === QUESTIONS.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
+        label.textContent = index === questions.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
       }
     };
 
-    renderQuestion();
+    // модельден сұрақтар аламыз
+    loadQuestions();
   })();
 })();

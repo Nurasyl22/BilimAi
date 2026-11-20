@@ -51,7 +51,12 @@
     progress: () => request('/api/progress'),
     saveQuiz: (body) => request('/api/progress', { method: 'POST', body }),
     clearProgress: () => request('/api/progress', { method: 'DELETE' }),
-    noteCreated: () => request('/api/notes/created', { method: 'POST' })
+    noteCreated: () => request('/api/notes/created', { method: 'POST' }),
+    aiSettings: () => request('/api/ai/settings'),
+    saveAiSettings: (body) => request('/api/ai/settings', { method: 'PATCH', body }),
+    testAi: () => request('/api/ai/test', { method: 'POST' }),
+    generateNotes: (body) => request('/api/ai/notes', { method: 'POST', body }),
+    generateQuiz: (body) => request('/api/ai/quiz', { method: 'POST', body })
   };
 
   /* --------------------------------------------------------- көмекші */
@@ -162,6 +167,7 @@
     { key: 'progress', href: 'progress.html', icon: 'chart', label: 'nav.progress' },
     { section: 'nav.section.account' },
     { key: 'profile', href: 'profile.html', icon: 'user', label: 'nav.profile' },
+    { key: 'aisettings', href: 'ai-settings.html', icon: 'settings', label: 'nav.aisettings', adminOnly: true },
     { key: 'about', href: 'about.html', icon: 'info', label: 'nav.about' }
   ];
 
@@ -241,6 +247,8 @@
               if (item.section) {
                 return `<div class="nav-section" data-i18n="${item.section}">${I18n.t(item.section)}</div>`;
               }
+              // AI баптаулары — тек әкімшіге көрінеді
+              if (item.adminOnly && (user.role || 'student') !== 'admin') return '';
               const active = item.key === this.pageKey ? ' active' : '';
               const current = item.key === this.pageKey ? ' aria-current="page"' : '';
               return `<a class="nav-item${active}" href="${item.href}"${current}>
