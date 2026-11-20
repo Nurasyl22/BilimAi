@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <title>BilimAI — Ақылды конспект</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-intro">
+          <div>
+            <h1 data-i18n="nav.notes">Ақылды конспект</h1>
+            <p data-i18n="topbar.notes.sub">Тақырыпты қысқаша жинақта</p>
+          </div>
+        </div>
+
+        <div class="notes-grid">
+          <section class="card" aria-labelledby="notesFormTitle">
+            <div class="card-title">
+              <h2 id="notesFormTitle" data-i18n="notes.form.title">Конспект жасау</h2>
+            </div>
+
+            <form class="notes-form" id="notesForm" novalidate>
+              <div class="field">
+                <label for="notesTopic" data-i18n="notes.topic">Тақырып</label>
+                <input class="input" type="text" id="notesTopic" name="topic"
+                       data-i18n-placeholder="notes.topic.placeholder" placeholder="Мысалы: фотосинтез" required>
+              </div>
+
+              <div class="notes-row">
+                <div class="field">
+                  <label for="notesSubject" data-i18n="notes.subject">Пән</label>
+                  <select id="notesSubject" name="subject">
+                    <option value="auto" data-i18n="notes.subject.general">Жалпы білім</option>
+                    <option value="math" data-i18n="notes.subject.math">Математика</option>
+                    <option value="physics" data-i18n="notes.subject.physics">Физика</option>
+                    <option value="chemistry" data-i18n="notes.subject.chemistry">Химия</option>
+                    <option value="biology" data-i18n="notes.subject.biology">Биология</option>
+                    <option value="history" data-i18n="notes.subject.history">Тарих</option>
+                    <option value="language" data-i18n="notes.subject.language">Тіл мен әдебиет</option>
+                  </select>
+                </div>
+
+                <div class="field">
+                  <label for="notesLevel" data-i18n="notes.level">Деңгей</label>
+                  <select id="notesLevel" name="level">
+                    <option value="school" data-i18n="notes.level.school">Мектеп бағдарламасы</option>
+                    <option value="exam" data-i18n="notes.level.exam">Емтиханға дайындық</option>
+                    <option value="short" data-i18n="notes.level.short">Қысқаша шолу</option>
+                  </select>
+                </div>
+              </div>
+
+              <button class="btn btn-primary" type="submit" id="makeNotes">
+                <span data-i18n="notes.make">Конспект жаса</span>
+              </button>
+            </form>
+
+            <div class="notes-output hidden" id="notesOutput">
+              <div class="card-title" style="margin-bottom:0">
+                <h2 data-i18n="notes.output.title">Дайын конспект</h2>
+                <a class="btn btn-primary btn-sm hidden" id="notesQuizLink" href="quiz.html">Осы тақырыптан тест</a>
+              </div>
+              <div id="notesContent"></div>
+            </div>
+          </section>
+
+          <aside class="card side-card" aria-labelledby="notesSideTitle">
+            <h3 id="notesSideTitle" data-i18n="notes.side.title">Конспект қалай құрылады</h3>
+            <ul class="tip-list">
+              <li><span class="num">1</span><span data-i18n="notes.side.1">Тақырып бойынша негізгі ұғымдар бөлінеді</span></li>
+              <li><span class="num">2</span><span data-i18n="notes.side.2">Қысқаша мазмұн қарапайым тілмен жазылады</span></li>
+              <li><span class="num">3</span><span data-i18n="notes.side.3">Жаттауға арналған кеңес қосылады</span></li>
+            </ul>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/notes.js"></script>
+</body>
+</html>

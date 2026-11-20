@@ -41,12 +41,18 @@ const PUBLIC_URL = String(
 ).replace(/\/+$/, '');
 
 /** Сессиясыз ашылатын беттер. */
-const PUBLIC_PAGES = new Set(['/login.html', '/register.html', '/index.html', '/']);
+const PAGE_FILES = new Map([
+  ['/about', 'about.html'], ['/dashboard', 'dashboard.html'], ['/index', 'index.html'],
+  ['/login', 'login.html'], ['/notes', 'notes.html'], ['/profile', 'profile.html'],
+  ['/progress', 'progress.html'], ['/quiz', 'quiz.html'], ['/register', 'register.html'],
+  ['/tutor', 'tutor.html']
+]);
+const PUBLIC_PAGES = new Set(['/login', '/register', '/index', '/', '/login.html', '/register.html', '/index.html']);
 
 /** Кірген қолданушыны кіру бетінен қайда жібереміз. */
-const HOME_PAGE = '/dashboard.html';
-const LANDING_PAGE = '/index.html';
-const LOGIN_PAGE = '/login.html';
+const HOME_PAGE = '/dashboard';
+const LANDING_PAGE = '/index';
+const LOGIN_PAGE = '/login';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -248,11 +254,14 @@ async function requestHandler(req, res) {
   const isLoggedIn = Boolean(session);
 
   const normalizedPath = pathname === '/' ? LANDING_PAGE : pathname;
+  const pagePath = PAGE_FILES.has(normalizedPath)
+    ? PAGE_FILES.get(normalizedPath)
+    : PAGE_FILES.get(normalizedPath.replace(/\.html$/, '')) || normalizedPath.slice(1);
 
   if (!isLoggedIn) {
     // сессиясыз: лендинг, кіру, тіркелу ашық; қалғаны — кіру экранына
     if (PUBLIC_PAGES.has(normalizedPath)) {
-      sendFile(res, path.join(FRONTEND_DIR, normalizedPath.slice(1)));
+      sendFile(res, path.join(FRONTEND_DIR, pagePath));
       return;
     }
     redirect(res, LOGIN_PAGE);
@@ -267,7 +276,7 @@ async function requestHandler(req, res) {
   }
 
   /* ------------------------------------------------------- pages */
-  const target = resolveStatic(normalizedPath);
+  const target = resolveStatic('/' + pagePath);
   if (!target) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('403');

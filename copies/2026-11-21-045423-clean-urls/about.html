@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <title>BilimAI — Сайт туралы</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-intro">
+          <div>
+            <h1 data-i18n="nav.about">Сайт туралы</h1>
+            <p data-i18n="topbar.about.sub">BilimAI қалай жұмыс істейді</p>
+          </div>
+        </div>
+
+        <section class="about-hero">
+          <h1 data-i18n="about.hero.title">BilimAI деген не?</h1>
+          <p data-i18n="about.hero.text">Оқушыға арналған ақылды көмекші: түсіндіреді, жинақтайды, тексереді. Бәрі бір жерде, қазақ тілінде.</p>
+        </section>
+
+        <section class="about-points" aria-label="Мүмкіндіктер">
+          <div>
+            <h3 data-i18n="about.point1.title">Түсіндіреді</h3>
+            <p data-i18n="about.point1.text">Кез келген тақырыпты қарапайым тілмен, мысалдармен түсіндіреді.</p>
+          </div>
+          <div>
+            <h3 data-i18n="about.point2.title">Жинақтайды</h3>
+            <p data-i18n="about.point2.text">Ұзақ тақырыптан негізгі ұғымдар мен қысқаша мазмұн жасайды.</p>
+          </div>
+          <div>
+            <h3 data-i18n="about.point3.title">Тексереді</h3>
+            <p data-i18n="about.point3.text">Бес сұрақтық тест беріп, нәтижені прогреске сақтайды.</p>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top:16px" aria-labelledby="stepsTitle">
+          <div class="card-title">
+            <h2 id="stepsTitle" data-i18n="about.steps.title">Қалай жұмыс істейді</h2>
+          </div>
+          <div class="about-steps">
+            <div class="about-step">
+              <span class="num">1</span>
+              <div>
+                <strong data-i18n="about.step1.title">Тақырыпты таңда</strong>
+                <small data-i18n="about.step1.text">AI мұғалімнен сұра немесе конспект жаса.</small>
+              </div>
+            </div>
+            <div class="about-step">
+              <span class="num">2</span>
+              <div>
+                <strong data-i18n="about.step2.title">Білімді тексер</strong>
+                <small data-i18n="about.step2.text">Бес сұрақтық тест тапсыр.</small>
+              </div>
+            </div>
+            <div class="about-step">
+              <span class="num">3</span>
+              <div>
+                <strong data-i18n="about.step3.title">Прогресті бақыла</strong>
+                <small data-i18n="about.step3.text">Ұпай, орташа нәтиже және streak өседі.</small>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top:16px" aria-labelledby="faqTitle">
+          <div class="card-title">
+            <h2 id="faqTitle" data-i18n="about.faq.title">Жиі қойылатын сұрақтар</h2>
+          </div>
+          <div class="faq">
+            <details>
+              <summary data-i18n="about.faq.q1">Ақылы ма?</summary>
+              <p data-i18n="about.faq.a1">Жоқ, оқушыларға тегін.</p>
+            </details>
+            <details>
+              <summary data-i18n="about.faq.q2">Деректерім қайда сақталады?</summary>
+              <p data-i18n="about.faq.a2">Қауіпсіз PostgreSQL (Neon) дерекқорында. Құпиясөз хэш түрінде сақталады.</p>
+            </details>
+            <details>
+              <summary data-i18n="about.faq.q3">Қандай құрылғыда жұмыс істейді?</summary>
+              <p data-i18n="about.faq.a3">Компьютерде, планшетте және телефонда — интерфейс бейімделген.</p>
+            </details>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/about.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <title>BilimAI — Прогресс</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-intro">
+          <div>
+            <h1 data-i18n="nav.progress">Прогресс</h1>
+            <p data-i18n="topbar.progress.sub">Нәтижелерің мен статистика</p>
+          </div>
+        </div>
+
+        <section class="progress-grid" aria-label="Статистика">
+          <article class="card stat-card" style="padding:17px 18px">
+            <strong class="stat-value" id="progressPoints">0</strong>
+            <span class="stat-label" data-i18n="progress.stat.points">Жалпы ұпай</span>
+          </article>
+          <article class="card stat-card" style="padding:17px 18px">
+            <strong class="stat-value" id="progressTests">0</strong>
+            <span class="stat-label" data-i18n="progress.stat.tests">Тест саны</span>
+          </article>
+          <article class="card stat-card" style="padding:17px 18px">
+            <strong class="stat-value" id="progressAverage">0%</strong>
+            <span class="stat-label" data-i18n="progress.stat.average">Орташа нәтиже</span>
+          </article>
+          <article class="card stat-card" style="padding:17px 18px">
+            <strong class="stat-value" id="progressStreak">0</strong>
+            <span class="stat-label" data-i18n="progress.stat.streak">Күн қатарынан</span>
+          </article>
+        </section>
+
+        <section class="progress-details-grid">
+          <article class="card learning-plan-card">
+            <div class="card-title"><h2>Күнделікті оқу жоспары</h2><span class="badge" id="goalStatus">0/0</span></div>
+            <p class="card-copy">Апталық мақсатыңды қой. Тесттер мен конспекттер прогреске сақталады.</p>
+            <div class="goal-fields">
+              <label>Күніне минут<select id="dailyMinutes"><option value="15">15 минут</option><option value="20">20 минут</option><option value="30">30 минут</option><option value="45">45 минут</option><option value="60">60 минут</option></select></label>
+              <label>Аптасына тест<select id="weeklyTests"><option value="2">2 тест</option><option value="3">3 тест</option><option value="5">5 тест</option><option value="7">7 тест</option></select></label>
+            </div>
+            <button class="btn btn-primary btn-sm" type="button" id="saveGoals">Мақсатты сақтау</button>
+          </article>
+          <article class="card badges-card"><div class="card-title"><h2>Жетістіктер</h2></div><div id="badgesList" class="badges-list"></div></article>
+        </section>
+
+        <section class="progress-details-grid">
+          <article class="card"><div class="card-title"><h2>Тақырыптарды меңгеру</h2></div><div id="masteryList" class="mastery-list"></div></article>
+          <article class="card"><div class="card-title"><h2>Қате сұрақтар</h2><a class="btn btn-sm" id="mistakesRetry" href="quiz.html">Қайталау</a></div><div id="mistakesList" class="mistakes-list"></div></article>
+        </section>
+
+        <section class="card" aria-labelledby="historyTitle">
+          <div class="card-title">
+            <h2 id="historyTitle" data-i18n="progress.history.title">Тест тарихы</h2>
+            <span class="badge" id="historyCount">0</span>
+          </div>
+          <div class="history-list" id="historyList"></div>
+        </section>
+
+        <section class="progress-details-grid">
+          <article class="card"><div class="card-title"><h2>Апталық есеп</h2></div><div id="weeklyReport" class="weekly-report"></div></article>
+          <article class="card"><div class="card-title"><h2>Іздеу</h2></div><input class="input" id="learningSearch" placeholder="Пән, тақырып немесе тест іздеу"><div id="searchResults" class="search-results"></div></article>
+        </section>
+      </main>
+
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/grade9-topics.js"></script>
+  <script src="js/progress.js"></script>
+</body>
+</html>
