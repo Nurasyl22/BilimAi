@@ -40,10 +40,11 @@ const PUBLIC_URL = String(
 ).replace(/\/+$/, '');
 
 /** Сессиясыз ашылатын беттер. */
-const PUBLIC_PAGES = new Set(['/login.html', '/register.html']);
+const PUBLIC_PAGES = new Set(['/login.html', '/register.html', '/index.html', '/']);
 
 /** Кірген қолданушыны кіру бетінен қайда жібереміз. */
-const HOME_PAGE = '/index.html';
+const HOME_PAGE = '/dashboard.html';
+const LANDING_PAGE = '/index.html';
 const LOGIN_PAGE = '/login.html';
 
 const MIME = {
@@ -223,10 +224,10 @@ async function requestHandler(req, res) {
   const session = getSession(token);
   const isLoggedIn = Boolean(session);
 
-  const normalizedPath = pathname === '/' ? HOME_PAGE : pathname;
+  const normalizedPath = pathname === '/' ? LANDING_PAGE : pathname;
 
   if (!isLoggedIn) {
-    // сессиясыз кез келген бет кіру экранына барады
+    // сессиясыз: лендинг, кіру, тіркелу ашық; қалғаны — кіру экранына
     if (PUBLIC_PAGES.has(normalizedPath)) {
       sendFile(res, path.join(FRONTEND_DIR, normalizedPath.slice(1)));
       return;
@@ -235,8 +236,9 @@ async function requestHandler(req, res) {
     return;
   }
 
-  // кірген қолданушыны кіру/тіркелу экрандарынан ұстап қаламыз
-  if (PUBLIC_PAGES.has(normalizedPath)) {
+  // кірген қолданушыны кіру/тіркелу экрандарынан ұстап қаламыз;
+  // лендингке де рұқсат бар — қалауы бойынша қарап шыға алады
+  if (normalizedPath !== LANDING_PAGE && PUBLIC_PAGES.has(normalizedPath)) {
     redirect(res, HOME_PAGE);
     return;
   }
@@ -307,6 +309,7 @@ async function start() {
   console.log('  BilimAI backend іске қосылды');
   console.log(`  Тыңдау:   ${HOST}:${PORT}`);
   console.log(`  Сайт:     ${base}/`);
+  console.log(`  Лендинг:  ${base}/ (қоғамдық)`);
   console.log(`  Кіру:     ${base}/login.html`);
   console.log(`  Health:   ${base}/health`);
   console.log(`  Дерекқор: PostgreSQL (app_state)`);

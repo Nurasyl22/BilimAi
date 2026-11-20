@@ -7,7 +7,8 @@
  *   Shell.init() — сессияны тексеру, sidebar/topbar құру, тілді қосу
  *
  * Ереже: тіркелмеген қолданушы кез келген бетті ашса — бірден login.html.
- *        Тіркелген қолданушы login/register ашса — бірден index.html.
+ *        Лендинг (/) — қоғамдық. Тіркелген қолданушы login/register ашса —
+ *        бірден dashboard.html.
  */
 
 (function () {
@@ -154,7 +155,7 @@
   /* ------------------------------------------------------------ shell */
   const NAV = [
     { section: 'nav.section.learn' },
-    { key: 'dashboard', href: 'index.html', icon: 'home', label: 'nav.dashboard' },
+    { key: 'dashboard', href: 'dashboard.html', icon: 'home', label: 'nav.dashboard' },
     { key: 'tutor', href: 'tutor.html', icon: 'chat', label: 'nav.tutor' },
     { key: 'notes', href: 'notes.html', icon: 'notes', label: 'nav.notes' },
     { key: 'quiz', href: 'quiz.html', icon: 'quiz', label: 'nav.quiz' },
@@ -186,7 +187,6 @@
         location.replace('login.html');
         return null;
       }
-
       this.user = session.user;
       this.progress = session.progress;
 
@@ -229,7 +229,7 @@
 
       if (sidebar) {
         sidebar.innerHTML = `
-          <a class="brand" href="index.html">
+          <a class="brand" href="dashboard.html">
             <span class="brand-mark">B</span>
             <span class="brand-name-wrap">
               <span class="brand-name">Bilim<span>AI</span></span>

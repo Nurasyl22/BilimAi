@@ -1,160 +1,225 @@
 <!DOCTYPE html>
-<html lang="kk" class="auth-checking">
+<html lang="kk">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="favicon.ico" sizes="any">
+  <meta name="theme-color" content="#2563eb">
   <meta name="description" content="BilimAI — оқушыға арналған ақылды көмекші: AI мұғалім, ақылды конспект, тест және прогресс.">
-  <title>BilimAI — Басты бет</title>
+  <title>BilimAI — Қазақ тіліндегі ақылды оқу көмекшісі</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
-    <div class="scrim" id="scrim"></div>
+<body class="landing-body">
+  <!-- ================================================================ header -->
+  <header class="landing-header">
+    <div class="landing-container landing-header-row">
+      <a class="landing-brand" href="/">
+        <span class="brand-mark">B</span>
+        <span class="landing-brand-text">
+          <strong>Bilim<span>AI</span></strong>
+          <small data-i18n="brand.tagline">SMART LEARNING</small>
+        </span>
+      </a>
 
-    <div class="main-area">
-      <header class="topbar" id="topbar"></header>
+      <nav class="landing-nav" aria-label="Навигация">
+        <a href="#features" data-i18n="landing.nav.features">Мүмкіндіктер</a>
+        <a href="#how" data-i18n="landing.nav.how">Қалай жұмыс істейді</a>
+        <a href="#faq" data-i18n="landing.nav.faq">Сұрақтар</a>
+      </nav>
 
-      <main class="page">
-        <section class="welcome" aria-labelledby="welcomeGreeting">
-          <div class="welcome-copy">
-            <span class="welcome-eyebrow" data-i18n="dashboard.welcome.title">Бүгін не үйренейік?</span>
-            <h1 id="welcomeGreeting">
-              <span data-i18n="hello">Сәлем</span>,
-              <span data-user-first-name>—</span>!
-            </h1>
-            <p data-i18n="dashboard.welcome.text">AI мұғалім сабақты түсіндіреді, ақылды конспект тақырыпты жинақтайды, тест біліміңді тексереді.</p>
-            <div class="welcome-actions">
-              <a class="btn btn-light" href="tutor.html">
-                <span data-i18n="dashboard.cta.tutor">AI мұғаліммен сөйлесу</span>
-              </a>
-              <a class="btn" href="quiz.html">
-                <span data-i18n="dashboard.cta.quiz">Тест тапсыру</span>
-              </a>
+      <div class="landing-header-actions">
+        <div class="lang-wrap landing-lang">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18-2.5-3-2.5-15.5 0-18Z"/></svg>
+          <select data-lang-select data-i18n-aria="common.language" aria-label="Тіл">
+            <option value="kk">Қазақша</option>
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+        <a class="landing-btn-ghost" href="login.html" data-i18n="landing.cta.login">Кіру</a>
+        <a class="landing-btn-primary" href="register.html" data-i18n="landing.cta.register">Тіркелу</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================================================================== hero -->
+    <section class="landing-hero">
+      <div class="landing-container landing-hero-grid">
+        <div class="landing-hero-copy">
+          <span class="landing-eyebrow"><i aria-hidden="true"></i><span data-i18n="landing.hero.eyebrow">ҚАЗАҚ ТІЛІНДЕГІ АҚЫЛДЫ КӨМЕКШІ</span></span>
+          <h1 data-i18n-html="landing.hero.title">Оқуды <span>жеңіл</span> және <span>қызықты</span> ет.</h1>
+          <p data-i18n="landing.hero.text">BilimAI — оқушыға арналған ақылды көмекші. Тақырыпты түсіндіреді, конспект жасайды, тест тапсырып біліміңді тексереді. Барлығы бір жерде, тегін.</p>
+
+          <div class="landing-hero-actions">
+            <a class="landing-btn-primary landing-btn-lg" href="register.html">
+              <span data-i18n="landing.cta.start">Тіркеліп, бастау</span>
+              <span class="landing-btn-arrow" aria-hidden="true">→</span>
+            </a>
+            <a class="landing-btn-ghost landing-btn-lg" href="login.html" data-i18n="landing.cta.login.sub">Аккаунтың бар ма? Кіру</a>
+          </div>
+
+          <div class="landing-hero-meta" aria-hidden="true">
+            <span>✓ <span data-i18n="landing.hero.meta.free">Тегін</span></span>
+            <span>✓ <span data-i18n="landing.hero.meta.devices">Компьютер мен телефонда</span></span>
+            <span>✓ <span data-i18n="landing.hero.meta.lang3">3 тілде</span></span>
+          </div>
+        </div>
+
+        <div class="landing-hero-art" aria-hidden="true">
+          <span class="auth-orb auth-orb-1"></span>
+          <span class="auth-orb auth-orb-2"></span>
+          <div class="study-art">
+            <span class="art-orbit orbit-a"></span>
+            <span class="art-orbit orbit-b"></span>
+            <div class="art-card card-back">✦ <small data-i18n="auth.art.notes">SMART NOTES</small></div>
+            <span class="art-book">📘</span>
+            <div class="art-card card-front">
+              <b>✓</b>
+              <span data-i18n="auth.art.goal">Бүгінгі мақсатың</span>
+              <strong data-i18n="auth.art.goal.value">Жаңа білім!</strong>
             </div>
+            <span class="art-star star-one">✧</span>
+            <span class="art-star star-two">✦</span>
           </div>
-          <div class="welcome-art" aria-hidden="true">
-            <div class="orbit orbit-1"></div>
-            <div class="orbit orbit-2"></div>
-            <div class="orbit-dot orbit-dot-1"></div>
-            <div class="orbit-dot orbit-dot-2"></div>
-            <span class="welcome-emoji">🎓</span>
-          </div>
-        </section>
+        </div>
+      </div>
+    </section>
 
-        <section class="stats-grid" aria-label="Статистика">
-          <article class="stat-card">
-            <span class="stat-icon violet" aria-hidden="true">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.6 5.6 6 .8-4.4 4.3 1.1 6.1L12 17l-5.3 2.8 1.1-6.1L3.4 9.4l6-.8z"/></svg>
+    <!-- ============================================================ features -->
+    <section class="landing-section" id="features">
+      <div class="landing-container">
+        <span class="landing-eyebrow plain" data-i18n="landing.features.eyebrow">МҮМКІНДІКТЕР</span>
+        <h2 class="landing-h2" data-i18n="landing.features.title">BilimAI не істейді?</h2>
+        <p class="landing-sub" data-i18n="landing.features.sub">Оқу процесіңнің әр қадамына арналған құралдар.</p>
+
+        <div class="landing-cards">
+          <article class="landing-card">
+            <span class="landing-card-icon violet" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z"/></svg>
             </span>
-            <strong class="stat-value" id="pointsValue">0</strong>
-            <span class="stat-label" data-i18n="dashboard.stat.points">Жалпы ұпай</span>
+            <h3 data-i18n="landing.card.tutor.title">AI мұғалім</h3>
+            <p data-i18n="landing.card.tutor.text">Кез келген тақырыпты қарапайым тілмен, мысалдармен түсіндіреді. Түсінбеген жерді қайта сұра.</p>
           </article>
 
-          <article class="stat-card">
-            <span class="stat-icon green" aria-hidden="true">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9 17.5 20 6.5"/></svg>
+          <article class="landing-card">
+            <span class="landing-card-icon green" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
             </span>
-            <strong class="stat-value" id="testsValue">0</strong>
-            <span class="stat-label" data-i18n="dashboard.stat.tests">Тапсырылған тест</span>
+            <h3 data-i18n="landing.card.notes.title">Ақылды конспект</h3>
+            <p data-i18n="landing.card.notes.text">Ұзақ тақырыптан негізгі ұғымдар мен қысқаша мазмұн жасайды. Жаттауға кеңес береді.</p>
           </article>
 
-          <article class="stat-card">
-            <span class="stat-icon orange" aria-hidden="true">
+          <article class="landing-card">
+            <span class="landing-card-icon orange" aria-hidden="true">
+              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4"/><circle cx="12" cy="18" r=".6"/></svg>
+            </span>
+            <h3 data-i18n="landing.card.quiz.title">Білімді тексеру</h3>
+            <p data-i18n="landing.card.quiz.text">Бес сұрақтық тест береді. Нәтиже бірден прогреске сақталады.</p>
+          </article>
+
+          <article class="landing-card">
+            <span class="landing-card-icon rose" aria-hidden="true">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
             </span>
-            <strong class="stat-value" id="averageValue">0%</strong>
-            <span class="stat-label" data-i18n="dashboard.stat.average">Орташа нәтиже</span>
+            <h3 data-i18n="landing.card.progress.title">Прогресс</h3>
+            <p data-i18n="landing.card.progress.text">Ұпай, орташа нәтиже және «күн қатарынан» — қанша өскеніңді көресің.</p>
           </article>
-
-          <article class="stat-card">
-            <span class="stat-icon rose" aria-hidden="true">
-              <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s5 4 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5C10 9 12 6.5 12 3Z"/></svg>
-            </span>
-            <strong class="stat-value" id="streakValue">0</strong>
-            <span class="stat-label" data-i18n="dashboard.stat.streak">Күн қатарынан</span>
-          </article>
-        </section>
-
-        <div class="dash-grid">
-          <section class="card" aria-labelledby="actionsTitle">
-            <div class="card-title">
-              <h2 id="actionsTitle" data-i18n="dashboard.card.actions">Жылдам әрекеттер</h2>
-            </div>
-            <div class="action-list">
-              <a class="action-item" href="tutor.html">
-                <span class="stat-icon violet" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.5A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z"/></svg>
-                </span>
-                <span class="action-item-text">
-                  <strong data-i18n="dashboard.action.tutor.title">AI мұғалімге сұрақ қой</strong>
-                  <small data-i18n="dashboard.action.tutor.text">Түсінбеген тақырыпты қарапайым тілде сұра</small>
-                </span>
-                <span class="action-arrow" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-                </span>
-              </a>
-
-              <a class="action-item" href="notes.html">
-                <span class="stat-icon green" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
-                </span>
-                <span class="action-item-text">
-                  <strong data-i18n="dashboard.action.notes.title">Конспект жаса</strong>
-                  <small data-i18n="dashboard.action.notes.text">Бір тақырыпты қысқаша жинақтап ал</small>
-                </span>
-                <span class="action-arrow" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-                </span>
-              </a>
-
-              <a class="action-item" href="quiz.html">
-                <span class="stat-icon orange" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M9 9a3 3 0 1 1 4.5 2.6c-.9.5-1.5 1.2-1.5 2.4"/><circle cx="12" cy="18" r=".6"/></svg>
-                </span>
-                <span class="action-item-text">
-                  <strong data-i18n="dashboard.action.quiz.title">Білімді тексер</strong>
-                  <small data-i18n="dashboard.action.quiz.text">Бес сұрақ — нәтижесі бірден сақталады</small>
-                </span>
-                <span class="action-arrow" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-                </span>
-              </a>
-
-              <a class="action-item" href="profile.html">
-                <span class="stat-icon rose" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                </span>
-                <span class="action-item-text">
-                  <strong data-i18n="dashboard.action.profile.title">Профильді толықтыр</strong>
-                  <small data-i18n="dashboard.action.profile.text">Сынып, мектеп, қала туралы жаз</small>
-                </span>
-                <span class="action-arrow" aria-hidden="true">
-                  <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-                </span>
-              </a>
-            </div>
-          </section>
-
-          <section class="card" aria-labelledby="recentTitle">
-            <div class="card-title">
-              <h2 id="recentTitle" data-i18n="dashboard.card.recent">Соңғы тесттер</h2>
-              <a class="link" href="progress.html" data-i18n="nav.progress">Прогресс</a>
-            </div>
-            <div class="recent-list" id="recentList">
-              <p class="empty-state" data-i18n="dashboard.empty.recent">Әзірге тест тапсырылмаған. Бірінші тестіңді баста!</p>
-            </div>
-          </section>
         </div>
-      </main>
+      </div>
+    </section>
 
-      <footer class="footer" id="footer"></footer>
+    <!-- =============================================================== how -->
+    <section class="landing-section landing-section-alt" id="how">
+      <div class="landing-container">
+        <span class="landing-eyebrow plain" data-i18n="landing.how.eyebrow">ҚАЛАЙ ЖҰМЫС ІСТЕЙДІ</span>
+        <h2 class="landing-h2" data-i18n="landing.how.title">Үш қадамда баста</h2>
+        <p class="landing-sub" data-i18n="landing.how.sub">Тіркелу — бір минут. Одан кейінгісі тіпті жеңіл.</p>
+
+        <div class="landing-steps">
+          <div class="landing-step">
+            <span class="num">1</span>
+            <div>
+              <strong data-i18n="landing.step1.title">Тіркел</strong>
+              <small data-i18n="landing.step1.text">Аты-жөні, email және құпиясөз — басқасы керек емес.</small>
+            </div>
+          </div>
+          <div class="landing-step">
+            <span class="num">2</span>
+            <div>
+              <strong data-i18n="landing.step2.title">Сұра немесе конспект жаса</strong>
+              <small data-i18n="landing.step2.text">AI мұғалімге тақырыпты жаз — түсіндіреді, жинақтайды.</small>
+            </div>
+          </div>
+          <div class="landing-step">
+            <span class="num">3</span>
+            <div>
+              <strong data-i18n="landing.step3.title">Тест тапсырып, өс</strong>
+              <small data-i18n="landing.step3.text">Бес сұрақ — ұпай жинап, прогресті бақыла.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== cta -->
+    <section class="landing-section">
+      <div class="landing-container">
+        <div class="landing-cta">
+          <h2 data-i18n="landing.cta.title">Дайынсың ба?</h2>
+          <p data-i18n="landing.cta.text">Аккаунт жаса — бір минуттан кейін бірінші сабағыңды сұрап көр.</p>
+          <div class="landing-cta-actions">
+            <a class="landing-btn-primary landing-btn-lg" href="register.html" data-i18n="landing.cta.register.sub">Тіркелу</a>
+            <a class="landing-btn-ghost landing-btn-lg" href="login.html" data-i18n="landing.cta.login">Кіру</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================== faq -->
+    <section class="landing-section landing-section-alt" id="faq">
+      <div class="landing-container landing-container-narrow">
+        <span class="landing-eyebrow plain" data-i18n="landing.faq.eyebrow">СҰРАҚТАР</span>
+        <h2 class="landing-h2" data-i18n="landing.faq.title">Жиі қойылатын сұрақтар</h2>
+
+        <div class="faq">
+          <details>
+            <summary data-i18n="about.faq.q1">Ақылы ма?</summary>
+            <p data-i18n="about.faq.a1">Жоқ, оқушыларға тегін.</p>
+          </details>
+          <details>
+            <summary data-i18n="about.faq.q2">Деректерім қайда сақталады?</summary>
+            <p data-i18n="about.faq.a2">Қауіпсіз PostgreSQL (Neon) дерекқорында. Құпиясөз хэш түрінде сақталады.</p>
+          </details>
+          <details>
+            <summary data-i18n="about.faq.q3">Қандай құрылғыда жұмыс істейді?</summary>
+            <p data-i18n="about.faq.a3">Компьютерде, планшетте және телефонда — интерфейс бейімделген.</p>
+          </details>
+          <details>
+            <summary data-i18n="landing.faq.q4">Тіркелуге не керек?</summary>
+            <p data-i18n="landing.faq.a4">Аты-жөні, email және құпиясөз. Мектеп, сынып, қаланы кейін профиліңде толтыра аласың.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =============================================================== footer -->
+  <footer class="landing-footer">
+    <div class="landing-container landing-footer-row">
+      <div class="landing-brand">
+        <span class="brand-mark">B</span>
+        <span class="landing-brand-text">
+          <strong>Bilim<span>AI</span></strong>
+          <small data-i18n="brand.tagline">SMART LEARNING</small>
+        </span>
+      </div>
+      <span class="landing-footer-note" data-i18n="footer.note">Оқуға арналған ақылды көмекші</span>
+      <span class="landing-footer-copy">© <span id="landingYear">2026</span> BilimAI</span>
     </div>
-  </div>
+  </footer>
 
   <script src="js/i18n.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/dashboard.js"></script>
+  <script src="js/landing.js"></script>
 </body>
 </html>

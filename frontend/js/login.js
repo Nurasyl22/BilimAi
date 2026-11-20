@@ -4,8 +4,8 @@
  * Кіру беті.
  *  • тіл таңдауышы
  *  • құпиясөзді көрсету/жасыру
- *  • форманы жіберу → /api/auth/login → index.html
- *  • тіркелген қолданушыны бірден басты бетке жіберу
+ *  • форманы жіберу → /api/auth/login → dashboard.html
+ *  • тіркелген қолданушыны бірден дашбордқа жіберу
  */
 
 (function () {
@@ -53,12 +53,12 @@
     });
   });
 
-  /* --------------------------------- тіркелген болса — басты бет */
+  /* --------------------------------- тіркелген болса — дашборд */
   (async function guard() {
     try {
       const session = await API.session();
       if (session && session.authenticated) {
-        location.replace('index.html');
+        location.replace('dashboard.html');
       }
     } catch {
       /* сервер жоқ болса — форма көріне береді */
@@ -89,7 +89,7 @@
       try {
         await API.login({ email, password, remember });
         setMessage('Сәтті кірдің. Басты бетке өтіп барамыз…', 'ok');
-        location.replace('index.html');
+        location.replace('dashboard.html');
       } catch (err) {
         setMessage(err.message || 'Кіру мүмкін болмады.', 'error');
         if (submit) {

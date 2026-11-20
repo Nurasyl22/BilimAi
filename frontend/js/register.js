@@ -4,7 +4,7 @@
  * Тіркелу беті.
  *  • тіл таңдауышы
  *  • құпиясөз күшінің индикаторы
- *  • форманы жіберу → /api/auth/register → index.html
+ *  • форманы жіберу → /api/auth/register → dashboard.html
  *  • тіркелген қолданушыны бірден басты бетке жіберу
  */
 
@@ -73,11 +73,11 @@
     });
   });
 
-  /* --------------------------------- тіркелген болса — басты бет */
+  /* --------------------------------- тіркелген болса — дашборд */
   (async function guard() {
     try {
       const session = await API.session();
-      if (session && session.authenticated) location.replace('index.html');
+      if (session && session.authenticated) location.replace('dashboard.html');
     } catch {
       /* сервер жоқ болса — форма көріне береді */
     }
@@ -92,9 +92,6 @@
       const name = String(document.getElementById('regName').value || '').trim();
       const email = String(document.getElementById('regEmail').value || '').trim();
       const password = String(document.getElementById('regPassword').value || '');
-      const grade = String(document.getElementById('regGrade').value || '').trim();
-      const school = String(document.getElementById('regSchool').value || '').trim();
-      const city = String(document.getElementById('regCity').value || '').trim();
 
       if (name.length < 2) {
         setMessage('Атыңды толық жаз (кемінде 2 таңба).', 'error');
@@ -120,13 +117,10 @@
           name,
           email,
           password,
-          grade,
-          school,
-          city,
           language: I18n.lang
         });
         setMessage('Аккаунт жасалды. Басты бетке өтіп барамыз…', 'ok');
-        location.replace('index.html');
+        location.replace('dashboard.html');
       } catch (err) {
         const detail = err.data && err.data.errors && err.data.errors.length ? err.data.errors[0] : err.message;
         setMessage(detail || 'Тіркелу мүмкін болмады.', 'error');
