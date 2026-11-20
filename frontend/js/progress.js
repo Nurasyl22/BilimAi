@@ -163,7 +163,6 @@
       render(res.progress);
     } catch (err) { window.alert(err.message); }
   });
-  document.getElementById('printReport')?.addEventListener('click', () => window.print());
   searchInput?.addEventListener('input', () => searchLearning(searchInput.value));
 
   (async function boot() {

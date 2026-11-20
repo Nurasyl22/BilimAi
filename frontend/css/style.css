@@ -1571,7 +1571,6 @@ select option { background: #fff; color: var(--ink); }
 .mistake-row { padding: 8px 0; border-bottom: 1px solid var(--line-2); }.mistake-row:last-child { border: 0; }.mistake-row strong,.mistake-row span,.mistake-row small { display: block; }.mistake-row strong { color: var(--accent); font-size: 10px; }.mistake-row span { margin: 2px 0; overflow: hidden; font-size: 11.5px; white-space: nowrap; text-overflow: ellipsis; }.mistake-row small { color: var(--muted); font-size: 10px; }
 .weekly-report p { margin: 5px 0; color: var(--ink-3); font-size: 12px; }.search-results { display: flex; flex-direction: column; gap: 5px; margin-top: 9px; }.search-results a { padding: 7px; color: var(--ink-3); font-size: 11px; background: var(--surface-soft); border-radius: 7px; }.search-results a:hover { color: var(--accent); }
 .quiz-explanation { width: 100%; margin: 4px 0 8px; padding: 9px; color: var(--ink-3); font-size: 11px; line-height: 1.55; text-align: left; background: var(--accent-soft); border-radius: 8px; }
-@media print { .sidebar,.topbar,.footer,.no-print,.page-intro,.progress-grid,.learning-plan-card,.badges-card,.mistakes-list { display: none !important; } .main-area,.page { margin: 0; padding: 0; } .card { border: 0; box-shadow: none; } }
 
 .history-list { display: flex; flex-direction: column; }
 
