@@ -3,9 +3,10 @@
 /**
  * Дерекқор қабаты — PostgreSQL (Neon).
  *
- * Бұл жоба тек хостингте істейді: сервердің жергілікті дискісі жоқ деп
- * есептеледі. Сондықтан барлық дерек (аккаунттар, сессиялар, прогресс)
- * `app_state` кестесіндегі бір JSONB жазбасында сақталады.
+ * Бұл жоба тек хостингте істейді. Барлық деректің жалғыз көзі — дерекқор:
+ * аккаунттар, сессиялар және прогресс `app_state` кестесіндегі бір JSONB
+ * жазбасында сақталады. Жергілікті файл режимі жоқ: сервер дискіден
+ * ешқандай дерек оқымайды және жазбайды.
  *
  *   DATABASE_URL — міндетті орта айнымалысы. Жоқ болса сервер әдейі
  *   іске қосылмайды: үнсіз файлға жазып, келесі деплойда деректерді
@@ -16,12 +17,9 @@
  * бір уақыттағы бірнеше сұраныс бір-бірін басып жазбайды.
  */
 
-const fs = require('fs');
-const path = require('path');
 const { Pool } = require('pg');
 
 const STATE_KEY = 'bilimai:db';
-const SEED_FILE = path.join(__dirname, '..', 'data', 'db.json');
 
 /** Платформа өзі береді; әдепкі — Render-дің әдеттегі порты. */
 const DATABASE_URL = String(process.env.DATABASE_URL || '').trim();
@@ -143,20 +141,6 @@ function flush() {
 
 /* -------------------------------------------------------------- оқу */
 
-function loadSeed() {
-  try {
-    const parsed = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
-    // Сессияларды көшірмейміз: олар бір ортаға байланған және ескі cookie-лер
-    // жаңа доменде жарамсыз.
-    return normalize({ ...parsed, sessions: {} });
-  } catch (err) {
-    if (err && err.code !== 'ENOENT') {
-      console.warn('[store] seed файлын оқу мүмкін болмады:', err.message);
-    }
-    return emptyDb();
-  }
-}
-
 function isReadOnlyError(err) {
   return /read-only/i.test(String(err && err.message));
 }
@@ -234,15 +218,18 @@ async function bootOnce() {
     cache = normalize(found.rows[0].state_value);
     console.log(`[store] дерекқордан жүктелді: ${cache.users.length} аккаунт`);
   } else {
-    cache = loadSeed();
+    // Бос база — таза күйден бастаймыз. Бастапқы аккаунттар тек қолмен
+    // (import құралы арқылы) енгізіледі; сервер жергілікті файлдан ештеңе
+    // оқымайды: деректердің жалғыз көзі — дерекқор.
+    cache = emptyDb();
     await writeNow();
-    console.log(`[store] бос дерекқор бастапқы күймен толтырылды: ${cache.users.length} аккаунт`);
+    console.log('[store] бос дерекқор — таза күймен басталды');
   }
 }
 
 /**
  * Сервер іске қосылар алдында бір рет шақырылады: кестені дайындайды,
- * жазбаны оқиды, бос болса seed-тен бастайды.
+ * деректерді тек дерекқордан оқиды, бос болса таза күймен бастайды.
  */
 async function init(options = {}) {
   if (ready) return cache;
@@ -313,6 +300,5 @@ module.exports = {
   status,
   close,
   createPool,
-  STATE_KEY,
-  SEED_FILE
+  STATE_KEY
 };

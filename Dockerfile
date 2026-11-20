@@ -16,9 +16,7 @@ RUN npm --prefix backend ci --omit=dev || npm --prefix backend install --omit=de
 COPY backend ./backend
 COPY frontend ./frontend
 
-# Деректер дискіде емес, PostgreSQL-де — VOLUME қажет емес.
-# Дегенмен буманы жасаймыз: import-db.js құралы мен seed оқу құқығы үшін.
-RUN mkdir -p /app/backend/data && chown -R node:node /app
+# Деректер дискіде емес, PostgreSQL-де — жергілікті дерек бумасы да қажет емес.
 USER node
 
 EXPOSE 8080

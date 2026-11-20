@@ -12,9 +12,7 @@ BilimAI/
 │  ├─ routes/api.js    # /api/* маршруттары
 │  ├─ lib/store.js     # PostgreSQL қоймасы (app_state, JSONB)
 │  ├─ lib/auth.js      # scrypt-хэш, сессиялар, cookie
-│  ├─ lib/utils.js     # JSON көмекшілері, валидация
-│  ├─ tools/import-db.js  # жергілікті db.json → Neon көшіргіш
-│  └─ .env.example     # орта айнымалыларының үлгісі
+│  └─ lib/utils.js     # JSON көмекшілері, валидация
 ├─ frontend/           # статикалық беттер (сервер өзі береді)
 ├─ render.yaml         # Render Blueprint баптауы
 ├─ Dockerfile          # контейнер нұсқасы
@@ -23,9 +21,9 @@ BilimAI/
 
 ## Іске қосу
 
-Бұл жоба **тек хостингте** істейді: деректер сервердің дискісіне емес,
-PostgreSQL-ге жазылады. Жергілікті файл режимі мен `start.bat` алынып
-тастылды — `DATABASE_URL` болмаса сервер әдейі тоқтайды.
+Бұл жоба **тек хостингте** істейді: деректердің жалғыз көзі — PostgreSQL
+дерекқоры. Сервер жергілікті файлдан ештеңе оқымайды және жазбайды;
+`DATABASE_URL` болмаса сервер әдейі тоқтайды.
 
 Толық қадамдар (Neon құру, GitHub, Render деплой): **[HOSTING.md](HOSTING.md)**.
 

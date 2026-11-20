@@ -205,7 +205,7 @@
       'about.faq.q1': 'Ақылы ма?',
       'about.faq.a1': 'Жоқ, оқушыларға тегін.',
       'about.faq.q2': 'Деректерім қайда сақталады?',
-      'about.faq.a2': 'Осы компьютердегі серверде, backend/data/db.json файлында. Құпиясөз хэш түрінде сақталады.',
+      'about.faq.a2': 'Қауіпсіз PostgreSQL (Neon) дерекқорында. Құпиясөз хэш түрінде сақталады.',
       'about.faq.q3': 'Қандай құрылғыда жұмыс істейді?',
       'about.faq.a3': 'Компьютерде, планшетте және телефонда — интерфейс бейімделген.',
 
@@ -447,7 +447,7 @@
       'about.faq.q1': 'Это платно?',
       'about.faq.a1': 'Нет, для школьников бесплатно.',
       'about.faq.q2': 'Где хранятся данные?',
-      'about.faq.a2': 'На сервере этого компьютера, в файле backend/data/db.json. Пароль хранится в виде хэша.',
+      'about.faq.a2': 'В безопасной базе данных PostgreSQL (Neon). Пароль хранится в виде хэша.',
       'about.faq.q3': 'На каких устройствах работает?',
       'about.faq.a3': 'На компьютере, планшете и телефоне — интерфейс адаптирован.',
 
@@ -688,7 +688,7 @@
       'about.faq.q1': 'Is it free?',
       'about.faq.a1': 'Yes, free for students.',
       'about.faq.q2': 'Where is my data stored?',
-      'about.faq.a2': 'On this computer’s server, in backend/data/db.json. Passwords are stored hashed.',
+      'about.faq.a2': 'In a secure PostgreSQL (Neon) database. Passwords are stored hashed.',
       'about.faq.q3': 'Which devices are supported?',
       'about.faq.a3': 'Desktop, tablet and phone — the layout adapts.',
 

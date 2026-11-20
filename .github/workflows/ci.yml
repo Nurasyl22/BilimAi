@@ -38,16 +38,19 @@ jobs:
           node --check lib/auth.js
           node --check lib/utils.js
           node --check routes/api.js
-          node --check tools/import-db.js
 
       # DATABASE_URL кодта/репозиторийде қалса — деплойда ауыр зардап болады.
       - name: Құпиялар репозиторийде жоқ па?
         run: |
           set -e
-          bad=$(git ls-files | grep -E '(^|/)\.env$|(^|/)db\.json$' || true)
+          bad=$(git ls-files | grep -E '(^|/)\.env$' || true)
           if [ -n "$bad" ]; then
             echo "::error::Құпия файлдар git-те бақыланып тұр:"
             echo "$bad"
+            exit 1
+          fi
+          if git ls-files --error-unmatch backend/data/db.json >/dev/null 2>&1 || git ls-files | grep -q 'backend/data/db.json'; then
+            echo "::error::backend/data/db.json репозиторийде бақыланып тұр — жергілікті дерек файлы жоқ болуы керек"
             exit 1
           fi
           if grep -RInE 'postgres(ql)?://[A-Za-z0-9_]+:[^@ ]+@' --include='*.js' --include='*.md' --include='*.yaml' . ; then
