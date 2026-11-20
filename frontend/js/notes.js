@@ -115,7 +115,7 @@
       render(topic, currentNote, level);
       if (quizLink) {
         const subject = subjectSelect ? subjectSelect.value : 'auto';
-        quizLink.href = `quiz.html?topic=${encodeURIComponent(topic)}&subject=${encodeURIComponent(subject)}`;
+        quizLink.href = `/quiz?topic=${encodeURIComponent(topic)}&subject=${encodeURIComponent(subject)}`;
         quizLink.classList.remove('hidden');
       }
 

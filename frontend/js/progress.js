@@ -69,7 +69,7 @@
     if (retryEl) {
       const item = mistakes[0];
       retryEl.classList.toggle('hidden', !item);
-      if (item) retryEl.href = `quiz.html?topic=${encodeURIComponent(item.topic)}&subject=${encodeURIComponent(item.subject)}`;
+      if (item) retryEl.href = `/quiz?topic=${encodeURIComponent(item.topic)}&subject=${encodeURIComponent(item.subject)}`;
     }
 
     const avg = weekly.length ? Math.round(weekly.reduce((sum, item) => sum + (Number(item.percent) || 0), 0) / weekly.length) : 0;
@@ -151,8 +151,8 @@
       const data = response.ok ? await response.json() : {};
       chats = (data.chats || []).filter((chat) => String(chat.title || '').toLocaleLowerCase('kk').includes(query)).slice(0, 4);
     } catch { /* іздеу тесттері бәрібір көрсетіледі */ }
-    const topicLinks = found.map((text) => `<a href="quiz.html?topic=${encodeURIComponent(text.split(' · ')[1] || text)}&subject=${encodeURIComponent(text.split(' · ')[0] || '')}">${UiKit.escapeHtml(text)}</a>`);
-    const chatLinks = chats.map((chat) => `<a href="tutor.html" class="search-chat">Чат: ${UiKit.escapeHtml(chat.title || 'Жаңа чат')}</a>`);
+    const topicLinks = found.map((text) => `<a href="/quiz?topic=${encodeURIComponent(text.split(' · ')[1] || text)}&subject=${encodeURIComponent(text.split(' · ')[0] || '')}">${UiKit.escapeHtml(text)}</a>`);
+    const chatLinks = chats.map((chat) => `<a href="/tutor" class="search-chat">Чат: ${UiKit.escapeHtml(chat.title || 'Жаңа чат')}</a>`);
     searchResultsEl.innerHTML = [...topicLinks, ...chatLinks].length ? [...topicLinks, ...chatLinks].join('') : '<p class="empty-state">Ештеңе табылмады.</p>';
   }
 

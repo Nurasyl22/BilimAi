@@ -230,7 +230,7 @@
 
       if (sidebar) {
         sidebar.innerHTML = `
-          <a class="brand" href="dashboard.html">
+          <a class="brand" href="/dashboard">
             <span class="brand-mark">B</span>
             <span class="brand-name-wrap">
               <span class="brand-name">Bilim<span>AI</span></span>
@@ -255,9 +255,9 @@
             <div class="side-help">
               <strong data-i18n="side.help.title">Көмек керек пе?</strong>
               <p data-i18n="side.help.text">BilimAI мүмкіндіктерімен танысып көр.</p>
-              <a href="about.html" data-i18n="side.help.link">Жоба туралы →</a>
+              <a href="/about" data-i18n="side.help.link">Жоба туралы →</a>
             </div>
-            <a class="profile-mini" href="profile.html">
+            <a class="profile-mini" href="/profile">
               <span class="avatar avatar-${escapeHtml(user.avatarColor)}">${escapeHtml(user.initials)}</span>
               <span class="profile-mini-text">
                 <strong>${escapeHtml(user.name)}</strong>
@@ -293,7 +293,7 @@
               ).join('')}
             </select>
           </div>
-          <a class="topbar-user" href="profile.html">
+          <a class="topbar-user" href="/profile">
             <span class="avatar avatar-sm avatar-${escapeHtml(user.avatarColor)}">${escapeHtml(user.initials)}</span>
             <span>${escapeHtml(user.name)}</span>
           </a>

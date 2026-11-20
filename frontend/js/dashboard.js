@@ -76,7 +76,7 @@
       const mistake = mistakes[0];
       if (planTitle) planTitle.textContent = 'Қате сұрақты қайтала';
       if (planText) planText.textContent = `${mistake.subject || 'Пән'} · ${mistake.topic || 'Тақырып'} бойынша біліміңді бекіт.`;
-      if (planLink) planLink.href = `quiz.html?topic=${encodeURIComponent(mistake.topic || '')}&subject=${encodeURIComponent(mistake.subject || '')}`;
+      if (planLink) planLink.href = `/quiz?topic=${encodeURIComponent(mistake.topic || '')}&subject=${encodeURIComponent(mistake.subject || '')}`;
     } else if (weekly.length >= goals.weeklyTests) {
       if (planTitle) planTitle.textContent = 'Апталық мақсатың орындалды';
       if (planText) planText.textContent = 'Жақсы нәтиже! Келесі тақырыпты таңдап жалғастыр.';
