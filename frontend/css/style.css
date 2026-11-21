@@ -1860,6 +1860,11 @@ select option { background: #fff; color: var(--ink); }
   font-size: 12.5px;
   line-height: 1.65;
 }
+.about-hero-kicker { display: block; margin-bottom: 7px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+.about-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.about-loop { display: grid; grid-template-columns: minmax(180px, .65fr) 1.35fr; gap: 20px; align-items: center; margin-top: 16px; padding: 20px; color: #17324b; background: linear-gradient(135deg, #f3f9ff, #eaf5ff); border: 1px solid #dcecf8; border-radius: var(--radius-lg); }
+.about-loop h2 { margin: 4px 0 6px; font-size: 18px; letter-spacing: -.3px; }.about-loop p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+.about-loop-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }.about-loop-grid article { position: relative; min-height: 112px; padding: 11px; background: #fff; border: 1px solid #d5e9f6; border-radius: 10px; }.about-loop-grid b { position: absolute; top: 8px; right: 9px; color: #9bb1c0; font-size: 9px; }.about-loop-grid span { display: block; margin-bottom: 9px; font-size: 20px; }.about-loop-grid strong,.about-loop-grid small { display: block; }.about-loop-grid strong { font-size: 11px; }.about-loop-grid small { margin-top: 4px; color: var(--muted); font-size: 9.5px; line-height: 1.35; }
 
 .about-points {
   display: grid;
@@ -2785,6 +2790,11 @@ select option { background: #fff; color: var(--ink); }
   transform: translateY(-3px);
   box-shadow: 0 14px 30px rgba(16, 24, 40, .08);
 }
+.landing-card-featured { border-color: #b9dcf4; background: linear-gradient(145deg, #fff, #f1f9ff); }
+.landing-card-icon.blue { color: #1878b5; background: #e5f3fd; }
+.landing-section-loop { padding-top: 28px; padding-bottom: 28px; background: #f5faff; }
+.landing-loop-banner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 28px; background: linear-gradient(120deg, #e8f5ff, #f7fbff); border: 1px solid #d4eafa; border-radius: 18px; }
+.landing-loop-banner .landing-h2 { margin-bottom: 5px; }.landing-loop-banner .landing-sub { margin-bottom: 0; }
 
 .landing-card h3 {
   margin: 13px 0 6px;
@@ -3085,6 +3095,9 @@ select option { background: #fff; color: var(--ink); }
   .side-card { padding: 15px; }
   .about-hero { padding: 18px; }
   .about-hero h1 { font-size: 19px; }
+  .about-loop { grid-template-columns: 1fr; padding: 15px; }
+  .about-loop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .landing-loop-banner { align-items: flex-start; flex-direction: column; padding: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
