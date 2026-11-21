@@ -9,6 +9,9 @@
   let timerSeconds = 25 * 60;
   let remaining = timerSeconds;
   let timer = null;
+  let timerRunning = false;
+  let timerEndsAt = 0;
+  const TIMER_STORAGE_KEY = 'bilimai_focus_timer_v1';
 
   function localDate(date) {
     const d = date || new Date();
@@ -98,38 +101,93 @@
   function paintTimer() {
     $('focusClock').textContent = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
     $('focusBar').style.width = `${Math.max(0, Math.min(100, (1 - remaining / timerSeconds) * 100))}%`;
+    $('focusStart').textContent = timerRunning ? 'Үзіліс' : remaining === 0 ? 'Қайта бастау' : remaining < timerSeconds ? 'Жалғастыру' : 'Бастау';
+    document.querySelectorAll('.focus-presets button').forEach((button) => button.classList.toggle('active', Number(button.dataset.minutes) * 60 === timerSeconds));
   }
+
+  function saveTimer() {
+    try {
+      localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify({ duration: timerSeconds, remaining, running: timerRunning, endsAt: timerRunning ? timerEndsAt : 0 }));
+    } catch { /* localStorage өшірулі болса, таймер осы бетте жұмысын жалғастырады */ }
+  }
+
+  function syncTimer() {
+    if (timerRunning) {
+      remaining = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
+      if (remaining === 0) {
+        timerRunning = false;
+        timerEndsAt = 0;
+        clearInterval(timer);
+        timer = null;
+        saveTimer();
+      }
+    }
+    paintTimer();
+  }
+
+  function restoreTimer() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY) || 'null');
+      if (!saved || !Number.isFinite(Number(saved.duration)) || Number(saved.duration) < 5 * 60 || Number(saved.duration) > 240 * 60) return;
+      timerSeconds = Math.round(Number(saved.duration));
+      timerRunning = saved.running === true && Number.isFinite(Number(saved.endsAt));
+      timerEndsAt = timerRunning ? Number(saved.endsAt) : 0;
+      remaining = timerRunning ? Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000)) : Math.max(0, Math.min(timerSeconds, Math.round(Number(saved.remaining) || 0)));
+      if (timerRunning && remaining === 0) {
+        timerRunning = false;
+        timerEndsAt = 0;
+      }
+      if (timerRunning) timer = setInterval(syncTimer, 1000);
+      saveTimer();
+    } catch { /* сақталған таймер дерегі бұзылса, әдепкі мән қалады */ }
+  }
+
   function selectPreset(minutes) {
     clearInterval(timer);
     timer = null;
     timerSeconds = Number(minutes) * 60;
     remaining = timerSeconds;
-    $('focusStart').textContent = 'Бастау';
-    document.querySelectorAll('.focus-presets button').forEach((button) => button.classList.toggle('active', Number(button.dataset.minutes) === Number(minutes)));
+    timerRunning = false;
+    timerEndsAt = 0;
+    saveTimer();
     paintTimer();
   }
   $('focusStart').addEventListener('click', () => {
-    if (timer) {
+    if (timerRunning) {
+      syncTimer();
+      if (!timerRunning) return;
       clearInterval(timer);
       timer = null;
-      $('focusStart').textContent = 'Жалғастыру';
+      timerRunning = false;
+      timerEndsAt = 0;
+      saveTimer();
+      paintTimer();
       return;
     }
-    $('focusStart').textContent = 'Үзіліс';
-    timer = setInterval(() => {
-      remaining -= 1;
-      paintTimer();
-      if (remaining <= 0) {
-        clearInterval(timer);
-        timer = null;
-        $('focusStart').textContent = 'Қайта бастау';
-      }
-    }, 1000);
+    if (remaining <= 0) remaining = timerSeconds;
+    timerRunning = true;
+    timerEndsAt = Date.now() + remaining * 1000;
+    saveTimer();
+    clearInterval(timer);
+    timer = setInterval(syncTimer, 1000);
+    paintTimer();
   });
   $('focusReset').addEventListener('click', () => selectPreset(timerSeconds / 60));
   document.querySelectorAll('.focus-presets button').forEach((button) => button.addEventListener('click', () => selectPreset(button.dataset.minutes)));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncTimer(); });
+  window.addEventListener('pageshow', syncTimer);
+  window.addEventListener('storage', (event) => {
+    if (event.key !== TIMER_STORAGE_KEY) return;
+    clearInterval(timer);
+    timer = null;
+    timerRunning = false;
+    timerEndsAt = 0;
+    restoreTimer();
+    paintTimer();
+  });
 
   dateInput.value = localDate();
+  restoreTimer();
   paintTimer();
   load();
   Shell.init('plan');

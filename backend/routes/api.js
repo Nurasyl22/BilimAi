@@ -41,6 +41,22 @@ const {
 
 const AVATAR_COLORS = ['blue', 'violet', 'green', 'orange'];
 const NOT_SIGNED_IN = 'Алдымен аккаунтыңа кір.';
+const DAILY_QUIZ_LIMIT = 5;
+
+function tashkentDateKey(value = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(value);
+  const date = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${date.year}-${date.month}-${date.day}`;
+}
+
+function getDailyQuizCount(progress, day = tashkentDateKey()) {
+  return (Array.isArray(progress.quizzes) ? progress.quizzes : []).filter((quiz) => {
+    const date = new Date(quiz.date);
+    return Number.isFinite(date.getTime()) && tashkentDateKey(date) === day;
+  }).length;
+}
 
 async function getProgress(db, userId) {
   if (!db.progress[userId]) {
@@ -501,6 +517,18 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, progress: await getProgress(loadDb(), found.user.id) });
   }
 
+  if (pathname === '/api/progress/daily-limit' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const progress = await getProgress(loadDb(), found.user.id);
+    const completedToday = getDailyQuizCount(progress);
+    return sendJson(res, 200, {
+      limit: DAILY_QUIZ_LIMIT,
+      completedToday,
+      remaining: Math.max(0, DAILY_QUIZ_LIMIT - completedToday)
+    });
+  }
+
   if (pathname === '/api/goals' && method === 'POST') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
@@ -534,6 +562,10 @@ async function handleApi(req, res, url) {
 
     const db2 = loadDb();
     const progress = await getProgress(db2, found.user.id);
+    const completedBeforeSave = getDailyQuizCount(progress);
+    if (completedBeforeSave >= DAILY_QUIZ_LIMIT) {
+      return sendError(res, 429, `Бүгінгі ${DAILY_QUIZ_LIMIT} тест лимиті аяқталды. Ертең қайта тапсыра аласың.`);
+    }
     const percent = Math.round((score / total) * 100);
     const entry = {
       id: crypto.randomUUID(),
@@ -578,7 +610,15 @@ async function handleApi(req, res, url) {
     progress.streak = streak;
 
     await saveDb();
-    return sendJson(res, 201, { ok: true, progress, entry });
+    const completedToday = getDailyQuizCount(progress);
+    return sendJson(res, 201, {
+      ok: true,
+      progress,
+      entry,
+      limit: DAILY_QUIZ_LIMIT,
+      completedToday,
+      remaining: Math.max(0, DAILY_QUIZ_LIMIT - completedToday)
+    });
   }
 
   if (pathname === '/api/progress' && method === 'DELETE') {

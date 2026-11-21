@@ -41,6 +41,7 @@
   const resultEmojiEl = document.getElementById('resultEmoji');
   const resultBreakdownEl = document.getElementById('resultBreakdown');
   const retryBtn = document.getElementById('retryQuiz');
+  const dailyLimitEl = document.getElementById('quizDailyLimit');
 
   let index = 0;
   let selected = null;
@@ -51,6 +52,21 @@
   let currentSubject = null;
   let currentTopic = '';
   let currentGrade = null;
+  const DAILY_QUIZ_LIMIT = 5;
+  let dailyRemaining = DAILY_QUIZ_LIMIT;
+
+  function updateDailyLimit(data) {
+    dailyRemaining = Math.max(0, Number(data && data.remaining) || 0);
+    const completed = Math.max(0, Number(data && data.completedToday) || 0);
+    const limit = Math.max(1, Number(data && data.limit) || DAILY_QUIZ_LIMIT);
+    if (dailyLimitEl) {
+      dailyLimitEl.textContent = dailyRemaining > 0
+        ? `Бүгін ${completed}/${limit} тест орындалды · тағы ${dailyRemaining} тест қалды.`
+        : `Бүгінгі ${limit} тест лимиті аяқталды. Ертең қайта тапсыра аласың.`;
+    }
+    if (startBtn && dailyRemaining <= 0) startBtn.disabled = true;
+    if (retryBtn) retryBtn.disabled = dailyRemaining <= 0;
+  }
 
   const preset = new URLSearchParams(location.search);
   const presetTopic = String(preset.get('topic') || '').trim();
@@ -62,6 +78,16 @@
   /* ---------------------------------------------------- модельден алу */
   async function loadQuestions() {
     if (loading || !currentSubject || !currentTopic) return;
+    try {
+      updateDailyLimit(await API.quizDailyLimit());
+    } catch (err) {
+      window.alert(err.message || 'Күндік тест лимитін тексеру мүмкін болмады.');
+      return;
+    }
+    if (dailyRemaining <= 0) {
+      window.alert('Бүгінгі тест лимиті аяқталды. Ертең қайта тапсыра аласың.');
+      return;
+    }
     loading = true;
     finished = false;
     index = 0;
@@ -187,10 +213,15 @@
     API.saveQuiz({ score, total, grade: currentGrade, subject: currentSubject, topic: currentTopic, answers })
       .then((res) => {
         if (res && res.progress) Shell.progress = res.progress;
+        if (res && Number.isFinite(Number(res.remaining))) updateDailyLimit(res);
       })
-      .catch(() => {
+      .catch((err) => {
         const saved = document.getElementById('resultSaved');
-        if (saved) saved.textContent = 'Нәтижені сақтау мүмкін болмады.';
+        if (saved) saved.textContent = err.message || 'Нәтижені сақтау мүмкін болмады.';
+        if (err.status === 429) {
+          dailyRemaining = 0;
+          updateDailyLimit({ remaining: 0, completedToday: DAILY_QUIZ_LIMIT, limit: DAILY_QUIZ_LIMIT });
+        }
       });
   }
 
@@ -276,7 +307,7 @@
       button.addEventListener('click', () => {
         currentTopic = topic;
         topicsEl.querySelectorAll('.quiz-topic-option').forEach((item) => item.classList.toggle('is-selected', item === button));
-        if (startBtn) startBtn.disabled = false;
+        if (startBtn) startBtn.disabled = dailyRemaining <= 0;
       });
       topicsEl.appendChild(button);
     });
@@ -323,7 +354,7 @@
     topicsWrapEl.classList.remove('hidden');
     if (topicsTitleEl) topicsTitleEl.textContent = `Конспекттен алынған тақырып`;
     if (topicsEl) topicsEl.innerHTML = `<p class="note-value">${UiKit.escapeHtml(presetTopic)}</p>`;
-    startBtn.disabled = false;
+    startBtn.disabled = dailyRemaining <= 0;
   }
 
   if (startBtn) startBtn.addEventListener('click', loadQuestions);
@@ -332,6 +363,11 @@
   (async function boot() {
     const session = await Shell.init('quiz');
     if (!session) return;
+    try {
+      updateDailyLimit(await API.quizDailyLimit());
+    } catch (err) {
+      if (dailyLimitEl) dailyLimitEl.textContent = 'Күндік тест лимитін тексеру мүмкін болмады.';
+    }
 
     Shell.onRefresh = () => {
       if (finished || loading) return;

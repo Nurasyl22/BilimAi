@@ -50,6 +50,7 @@
     saveProfile: (body) => request('/api/profile', { method: 'PATCH', body }),
     changePassword: (body) => request('/api/profile/password', { method: 'POST', body }),
     progress: () => request('/api/progress'),
+    quizDailyLimit: () => request('/api/progress/daily-limit'),
     saveQuiz: (body) => request('/api/progress', { method: 'POST', body }),
     saveGoals: (body) => request('/api/goals', { method: 'POST', body }),
     explainQuiz: (body) => request('/api/ai/explain', { method: 'POST', body }),
