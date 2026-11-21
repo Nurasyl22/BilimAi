@@ -2,6 +2,7 @@
 
 (function () {
   const STORAGE_KEY = 'bilimai_career_assessment_v1';
+  const HISTORY_KEY = 'bilimai_career_history_v1';
   const QUESTIONS = [
     ['hands', 'Құрал-жабдықты жинап, бір нәрсені өз қолыңмен құрастыру.'],
     ['people', 'Біреуге қиын тақырыпты түсіндіріп, үйренуіне көмектесу.'],
@@ -84,6 +85,7 @@
   const answerLabels = ['Мүлде қызық емес', 'Онша қызық емес', 'Білмеймін', 'Қызық', 'Өте қызық'];
   let answers = Array(QUESTIONS.length).fill(0);
   let index = 0;
+  let history = [];
 
   function saveState(extra = {}) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers, index, ...extra })); } catch { /* жергілікті сақтау қолжетімсіз болса да жұмыс жалғасады */ }
@@ -110,14 +112,15 @@
   }
 
   function renderQuestion() {
-    const [categoryKey, text] = QUESTIONS[index];
-    const category = CATEGORIES[categoryKey];
+    const [categoryKey, text] = QUESTIONS[index] || QUESTIONS[0];
+    const category = CATEGORIES[categoryKey] || { name: 'Қызығушылық бағыты', icon: '🎓' };
+    // Сұрақ мәтінін алдымен қоямыз: санат дерегі қате болса да экран бос қалмасын.
+    questionEl.textContent = text;
     document.getElementById('careerStepLabel').textContent = `${index + 1} / ${QUESTIONS.length} сұрақ`;
     const percent = Math.round(((index + 1) / QUESTIONS.length) * 100);
     document.getElementById('careerPercent').textContent = `${percent}%`;
     document.getElementById('careerProgressBar').style.width = `${percent}%`;
     document.getElementById('careerCategoryLabel').textContent = `${category.icon} ${category.name}`;
-    questionEl.textContent = text;
     answersEl.innerHTML = '';
     answerLabels.forEach((label, answerIndex) => {
       const value = answerIndex + 1;
@@ -141,9 +144,34 @@
     document.getElementById('careerAnswerHint').textContent = answers[index] ? 'Жауабың сақталды.' : 'Жалғастыру үшін бір жауап таңда.';
   }
 
-  function showResults() {
-    const totals = Object.fromEntries(Object.keys(CATEGORIES).map((key) => [key, 0]));
-    QUESTIONS.forEach(([category], questionIndex) => { totals[category] += answers[questionIndex]; });
+  function readHistory() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      history = Array.isArray(saved) ? saved.filter((item) => item && item.id && item.totals).slice(0, 30) : [];
+    } catch { history = []; }
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const panel = document.getElementById('careerHistoryPanel');
+    const list = document.getElementById('careerHistoryList');
+    const count = document.getElementById('careerHistoryCount');
+    if (!panel || !list || !count) return;
+    panel.classList.toggle('hidden', history.length === 0);
+    count.textContent = history.length ? `${history.length} нәтиже` : '';
+    list.innerHTML = history.map((item) => {
+      const top = Object.entries(item.totals).filter(([key]) => CATEGORIES[key]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const date = new Date(item.completedAt);
+      const dateLabel = Number.isNaN(date.getTime()) ? 'Күні белгісіз' : date.toLocaleDateString();
+      return `<article class="career-history-item"><div class="career-history-date">${dateLabel}</div><div class="career-history-directions">${top.map(([key]) => `<span>${CATEGORIES[key].icon} ${CATEGORIES[key].name}</span>`).join('')}</div><button class="btn career-history-open" type="button" data-history-id="${UiKit.escapeHtml(String(item.id))}">Нәтижені ашу →</button></article>`;
+    }).join('');
+  }
+
+  function showResults(totals, recordResult = false) {
+    if (!totals) {
+      totals = Object.fromEntries(Object.keys(CATEGORIES).map((key) => [key, 0]));
+      QUESTIONS.forEach(([category], questionIndex) => { totals[category] += answers[questionIndex]; });
+    }
     const ranked = Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([key, score]) => ({ key, score, ...CATEGORIES[key] }));
     const top = ranked.slice(0, 3);
     document.getElementById('careerTopResults').innerHTML = top.map((item, rank) => `
@@ -160,14 +188,21 @@
     assessment.classList.add('hidden');
     intro.classList.add('hidden');
     results.classList.remove('hidden');
-    saveState({ completed: true, totals });
+    if (recordResult) {
+      const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, completedAt: new Date().toISOString(), totals };
+      history.unshift(entry);
+      history = history.slice(0, 30);
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* тарихты сақтау мүмкін болмаса да нәтижені көрсетеміз */ }
+      saveState({ completed: true, totals, resultId: entry.id });
+      renderHistory();
+    }
     results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   document.getElementById('careerStart').addEventListener('click', showAssessment);
   nextBtn.addEventListener('click', () => {
     if (!answers[index]) return;
-    if (index === QUESTIONS.length - 1) showResults();
+    if (index === QUESTIONS.length - 1) showResults(null, true);
     else { index += 1; saveState(); renderQuestion(); questionEl.focus({ preventScroll: true }); }
   });
   backBtn.addEventListener('click', () => { if (index > 0) { index -= 1; saveState(); renderQuestion(); questionEl.focus({ preventScroll: true }); } });
@@ -178,11 +213,31 @@
     showAssessment();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
+  document.getElementById('careerBackHistory').addEventListener('click', () => {
+    results.classList.add('hidden');
+    intro.classList.remove('hidden');
+    document.getElementById('careerHistoryPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  document.getElementById('careerHistoryList').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-history-id]');
+    if (!button) return;
+    const item = history.find((entry) => entry.id === button.dataset.historyId);
+    if (item) showResults(item.totals);
+  });
 
   (async function boot() {
     if (!await Shell.init('career')) return;
     const saved = loadState();
-    if (saved && saved.completed && answers.every(Boolean)) showResults();
+    readHistory();
+    if (saved && saved.completed && saved.totals && answers.every(Boolean)) {
+      // Бұрынғы бір-нәтижелік форматтан тарих тізіміне бір рет көшіру.
+      if (!history.length) {
+        history.unshift({ id: saved.resultId || `${Date.now()}-migrated`, completedAt: saved.completedAt || new Date().toISOString(), totals: saved.totals });
+        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* көшіру сәтсіз болса да нәтижені аша береміз */ }
+        renderHistory();
+      }
+      showResults(saved.totals);
+    }
     else if (answers.some(Boolean)) document.getElementById('careerStart').textContent = 'Сауалнаманы жалғастыру →';
   })();
 })();

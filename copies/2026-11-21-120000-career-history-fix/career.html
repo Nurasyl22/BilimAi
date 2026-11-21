@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <title>BilimAI — Future Career</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main class="page">
+        <div class="page-intro">
+          <div><h1>Future Career</h1><p>Қызығушылықтарыңды таңдап, саған сәйкес келуі мүмкін бағыттарды қара.</p></div>
+        </div>
+        <section class="career-hero" id="careerIntro">
+          <div class="career-hero-art" aria-hidden="true">🧭</div>
+          <div class="career-hero-copy">
+            <span class="eyebrow">ӨЗІҢДІ ТАНУ · 24 СҰРАҚ</span>
+            <h2>Қай бағыт саған жақын?</h2>
+            <p>Практикалық жұмыс, зерттеу, шығармашылық, адамдарға көмектесу, көшбасшылық және жүйелілік туралы сұрақтарға жауап бер. Нәтиже қызығушылығыңа сәйкес келуі мүмкін мамандықтарды ұсынады.</p>
+            <div class="career-pills"><span>⏱ 5–7 минут</span><span>🧩 6 қызығушылық бағыты</span><span>💡 30 мамандық идеясы</span></div>
+            <button class="btn btn-primary" id="careerStart" type="button">Сауалнаманы бастау <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+        <section class="card career-assessment hidden" id="careerAssessment" aria-live="polite">
+          <div class="career-progress-head"><span id="careerStepLabel">1 / 24 сұрақ</span><span id="careerPercent">4%</span></div>
+          <div class="career-progress-track"><span id="careerProgressBar"></span></div>
+          <div class="career-question-area">
+            <span class="eyebrow" id="careerCategoryLabel">🛠️ Практика және техника</span>
+            <h2 id="careerQuestion" tabindex="-1">Құрал-жабдықты жинап, бір нәрсені өз қолыңмен құрастыру.</h2>
+            <p>Осы әрекетпен айналысу саған қаншалықты қызық?</p>
+            <div class="career-scale" id="careerAnswers" role="radiogroup" aria-label="Қызығушылық деңгейі">
+              <button class="career-answer" type="button"><span class="career-answer-number">1</span><span>Мүлде қызық емес</span></button>
+              <button class="career-answer" type="button"><span class="career-answer-number">2</span><span>Онша қызық емес</span></button>
+              <button class="career-answer" type="button"><span class="career-answer-number">3</span><span>Білмеймін</span></button>
+              <button class="career-answer" type="button"><span class="career-answer-number">4</span><span>Қызық</span></button>
+              <button class="career-answer" type="button"><span class="career-answer-number">5</span><span>Өте қызық</span></button>
+            </div>
+          </div>
+          <div class="career-nav"><button class="btn" id="careerBack" type="button">← Артқа</button><span id="careerAnswerHint">Жалғастыру үшін бір жауап таңда.</span><button class="btn btn-primary" id="careerNext" type="button" disabled>Келесі →</button></div>
+        </section>
+        <section class="career-results hidden" id="careerResults" aria-live="polite">
+          <div class="career-result-head"><span class="eyebrow">СЕНІҢ НӘТИЖЕҢ</span><h2>Саған сәйкес келуі мүмкін бағыттар</h2><p>Бұл — қызығушылықтарыңа сүйенген бастапқы бағдар. Мамандық таңдағанда өз қабілетіңді, құндылықтарыңды және оқу бағдарламаларын да зертте.</p><button class="btn" id="careerRetake" type="button">Қайта өту</button> <button class="btn" id="careerBackHistory" type="button">Тарихқа оралу</button></div>
+          <div class="career-top-grid" id="careerTopResults"></div>
+          <div class="career-all-head"><h3>Ұсынылған мамандықтар</h3><p>Жоғары ұпай жинаған үш бағытың бойынша идеялар.</p></div>
+          <div class="career-jobs" id="careerJobs"></div>
+          <div class="career-next-steps"><h3>Келесі қадамың</h3><ol><li>Ұнаған екі мамандықты белгілеп ал.</li><li>Сол мамандық иесінің бір күні қалай өтетінін зертте.</li><li>Қажет пәндер мен оқу жолын мұғаліміңмен немесе кәсіби бағдар берушімен талқыла.</li></ol></div>
+        </section>
+        <section class="career-history hidden" id="careerHistoryPanel" aria-labelledby="careerHistoryTitle">
+          <div class="career-history-head"><div><span class="eyebrow">САҚТАЛҒАН НӘТИЖЕЛЕР</span><h2 id="careerHistoryTitle">Сауалнама тарихы</h2><p>Бұрын өткен сауалнамаларың осы құрылғыда сақталады.</p></div><span id="careerHistoryCount"></span></div>
+          <div class="career-history-list" id="careerHistoryList"></div>
+        </section>
+      </main>
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+  <script src="/js/i18n.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/career.js?v=career-history-20261121"></script>
+</body>
+</html>
