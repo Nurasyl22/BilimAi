@@ -26,5 +26,10 @@
     try { const data = await API.generateNotes({ topic, subject, level: 'school', lang: 'kk' }); const note = data.note || data; document.getElementById('explainSummary').textContent = note.summary || 'Бұл тақырыптың негізгі идеясын қарастырамыз.'; document.getElementById('explainTerms').innerHTML = (note.terms || []).map((item) => { const term = Array.isArray(item) ? item[0] : item.term; const meaning = Array.isArray(item) ? item[1] : item.meaning; return `<article><strong>${UiKit.escapeHtml(term || '')}</strong><p>${UiKit.escapeHtml(meaning || '')}</p></article>`; }).join(''); document.getElementById('explainMemory').textContent = note.memory || 'Тақырыпты мысалмен қайталап көр.'; document.getElementById('explainLoading').classList.add('hidden'); document.getElementById('explainContent').classList.remove('hidden'); } catch (err) { document.getElementById('explainLoading').classList.add('hidden'); const error = document.getElementById('explainError'); error.textContent = err.message || 'Түсіндірме жүктелмеді.'; error.classList.remove('hidden'); }
   }
   document.getElementById('explainBack').addEventListener('click', () => { card.classList.add('hidden'); selector.classList.remove('hidden'); });
-  Object.keys(window.GRADE_TOPICS || {}).map(Number).sort((a, b) => a - b).forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'quiz-grade'; button.dataset.grade = value; button.textContent = `${value}-сынып`; button.addEventListener('click', () => chooseGrade(value)); gradesEl.appendChild(button); });
+  async function init() {
+    const session = await Shell.init('explain');
+    if (!session) return;
+    Object.keys(window.GRADE_TOPICS || {}).map(Number).sort((a, b) => a - b).forEach((value) => { const button = document.createElement('button'); button.type = 'button'; button.className = 'quiz-grade'; button.dataset.grade = value; button.textContent = `${value}-сынып`; button.addEventListener('click', () => chooseGrade(value)); gradesEl.appendChild(button); });
+  }
+  init();
 }());
