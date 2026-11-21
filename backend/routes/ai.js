@@ -20,6 +20,7 @@ const provider = require('../lib/ai-provider');
 const { sendJson, sendError, readBody } = require('../lib/utils');
 const { getSession, parseCookies, SESSION_COOKIE } = require('../lib/auth');
 const { loadDb, saveDb, getAiUsage, reserveAiUsage } = require('../lib/store');
+const { parseModelJson } = require('../lib/ai-json');
 
 const aiWindows = new Map();
 const aiInflightUsers = new Map();
@@ -297,12 +298,14 @@ async function handleAiRoutes(req, res, url) {
       `Пән: ${subject}. Деңгей: ${levelText}.`,
       `Конспектіні ${lang === 'kk' ? 'қазақ' : lang === 'ru' ? 'орыс' : 'ағылшын'} тілінде жаз.`,
       '',
-      'Тек келесі JSON форматын қайтар (басқа мәтінсіз):',
+      'Тек жарамды JSON қайтар (басқа мәтінсіз, түсініктемесіз, ``` қоршауынсыз):',
       '{',
-      '  "terms": [{"term": "термин", "meaning": "қысқаша түсініктеме"}],  // 4-6 элемент',
+      '  "terms": [{"term": "термин", "meaning": "қысқаша түсініктеме"}],',
       '  "summary": "2-4 сөйлемнен тұратын қысқаша мазмұн",',
       '  "memory": "бір сөйлемнен тұратын есте сақтау кеңесі"',
-      '}'
+      '}',
+      '',
+      'Талаптар: "terms" массивінде 4-6 элемент болсын; JSON ішінде // немесе /* */ түсініктеме қолданба; соңғы элементтен кейін үтір қойма.'
     ].join('\n');
 
     const reservation = await reserveAiBudget(req, res, user, prompt, settings.maxTokens);
@@ -313,20 +316,7 @@ async function handleAiRoutes(req, res, url) {
         temperature: Math.min(settings.temperature, 0.4),
         maxTokens: settings.maxTokens
       });
-      // Модель кейде ```json қоршауын қалдырады — тазартамыз.
-      const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
-      const start = cleaned.indexOf('{');
-      const end = cleaned.lastIndexOf('}');
-      const jsonText = start !== -1 && end > start ? cleaned.slice(start, end + 1) : cleaned;
-      let data;
-      try {
-        data = JSON.parse(jsonText);
-      } catch {
-        const err = new Error('Модель жауабы JSON форматына сай емес. Қайталап көріңіз.');
-        err.status = 502;
-        err.code = 'AI_BAD_JSON';
-        throw err;
-      }
+      const data = parseModelJson(raw);
       const terms = Array.isArray(data.terms)
         ? data.terms
             .map((t) => [String((t && t.term) || t && t[0] || ''), String((t && t.meaning) || t && t[1] || '')])
@@ -368,12 +358,14 @@ async function handleAiRoutes(req, res, url) {
       `Осы тақырыптан дәл ${count} бірегей тест сұрағын құр (${lang === 'kk' ? 'қазақ' : lang === 'ru' ? 'орыс' : 'ағылшын'} тілінде). Артық не кем сұрақ берме.`,
       'Сұрақтар мектеп бағдарламасына сай, нақты болсын; әр сұрақта 4 жауап нұсқасы және дұрыс жауап индексі (0-3) болсын.',
       '',
-      'Тек келесі JSON форматын қайтар (басқа мәтінсіз):',
+      'Тек жарамды JSON қайтар (басқа мәтінсіз, түсініктемесіз, ``` қоршауынсыз):',
       '{',
       '  "questions": [',
       '    {"q": "сұрақ мәтіні", "options": ["A", "B", "C", "D"], "correct": 0}',
       '  ]',
-      '}'
+      '}',
+      '',
+      'Массивте дәл ' + count + ' сұрақ болсын; JSON ішінде түсініктеме қолданба; соңғы элементтен кейін үтір қойма.'
     ].join('\n');
 
     const maxOutputTokens = Math.max(settings.maxTokens, count === 15 ? 3000 : 1200);
@@ -385,19 +377,7 @@ async function handleAiRoutes(req, res, url) {
         temperature: Math.min(settings.temperature, 0.5),
         maxTokens: Math.max(settings.maxTokens, count === 15 ? 3000 : 1200)
       });
-      const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
-      const start = cleaned.indexOf('{');
-      const end = cleaned.lastIndexOf('}');
-      const jsonText = start !== -1 && end > start ? cleaned.slice(start, end + 1) : cleaned;
-      let data;
-      try {
-        data = JSON.parse(jsonText);
-      } catch {
-        const err = new Error('Модель жауабы JSON форматына сай емес. Қайталап көріңіз.');
-        err.status = 502;
-        err.code = 'AI_BAD_JSON';
-        throw err;
-      }
+      const data = parseModelJson(raw);
       const questions = (Array.isArray(data.questions) ? data.questions : [])
         .map((q) => {
           const options = Array.isArray(q && q.options) ? q.options.map((o) => String(o)).slice(0, 4) : [];

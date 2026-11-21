@@ -326,13 +326,13 @@ async function reserveAiUsage({ date, userId, inputTokens, outputTokens, estimat
     await client.query('BEGIN');
     const userResult = await client.query(
       `INSERT INTO ai_usage_daily (usage_date, user_id, requests, input_tokens, output_tokens, estimated_cost_usd)
-       VALUES ($1::date, $2, 1, $3, $4, $5)
+       VALUES ($1::date, $2::text, 1, $3::bigint, $4::bigint, $5::numeric)
        ON CONFLICT (usage_date, user_id) DO UPDATE SET
          requests = ai_usage_daily.requests + 1,
          input_tokens = ai_usage_daily.input_tokens + EXCLUDED.input_tokens,
          output_tokens = ai_usage_daily.output_tokens + EXCLUDED.output_tokens,
          estimated_cost_usd = ai_usage_daily.estimated_cost_usd + EXCLUDED.estimated_cost_usd
-       WHERE ai_usage_daily.requests < $6
+       WHERE ai_usage_daily.requests < $6::integer
        RETURNING requests, input_tokens, output_tokens, estimated_cost_usd`,
       [date, userId, inputTokens, outputTokens, estimatedCostUsd, userLimit]
     );
@@ -343,14 +343,14 @@ async function reserveAiUsage({ date, userId, inputTokens, outputTokens, estimat
 
     const globalResult = await client.query(
       `INSERT INTO ai_usage_daily (usage_date, user_id, requests, input_tokens, output_tokens, estimated_cost_usd)
-       SELECT $1::date, '__global__', 1, $2, $3, $4::numeric
+       SELECT $1::date, '__global__', 1, $2::bigint, $3::bigint, $4::numeric
        WHERE $4::numeric <= $5::numeric
        ON CONFLICT (usage_date, user_id) DO UPDATE SET
          requests = ai_usage_daily.requests + 1,
          input_tokens = ai_usage_daily.input_tokens + EXCLUDED.input_tokens,
          output_tokens = ai_usage_daily.output_tokens + EXCLUDED.output_tokens,
          estimated_cost_usd = ai_usage_daily.estimated_cost_usd + EXCLUDED.estimated_cost_usd
-       WHERE ai_usage_daily.estimated_cost_usd + EXCLUDED.estimated_cost_usd <= $5
+       WHERE ai_usage_daily.estimated_cost_usd + EXCLUDED.estimated_cost_usd <= $5::numeric
        RETURNING requests, input_tokens, output_tokens, estimated_cost_usd`,
       [date, inputTokens, outputTokens, estimatedCostUsd, dailyBudgetUsd]
     );
@@ -378,7 +378,7 @@ async function getAiUsage(date, userId) {
   if (!pool || !ready) throw new Error('AI есебін алу үшін дерекқор дайын болуы керек.');
   const found = await pool.query(
     `SELECT requests, input_tokens, output_tokens, estimated_cost_usd
-     FROM ai_usage_daily WHERE usage_date = $1::date AND user_id = $2`,
+     FROM ai_usage_daily WHERE usage_date = $1::date AND user_id = $2::text`,
     [date, userId]
   );
   const row = found.rows[0];
