@@ -39,6 +39,12 @@ require.cache[storePath] = {
       return memDb;
     },
     saveDb: async () => true,
+    getAiUsage: async () => ({ requests: 0, inputTokens: 0, outputTokens: 0, estimatedCostUsd: 0 }),
+    reserveAiUsage: async ({ inputTokens, outputTokens, estimatedCostUsd }) => ({
+      ok: true,
+      usage: { requests: 1, inputTokens, outputTokens, estimatedCostUsd },
+      global: { requests: 1, inputTokens, outputTokens, estimatedCostUsd }
+    }),
     flush: async () => {},
     ping: async () => true,
     status: () => ({ ready: dbReady, database: 'connected' }),

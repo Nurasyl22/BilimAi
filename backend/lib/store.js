@@ -343,8 +343,8 @@ async function reserveAiUsage({ date, userId, inputTokens, outputTokens, estimat
 
     const globalResult = await client.query(
       `INSERT INTO ai_usage_daily (usage_date, user_id, requests, input_tokens, output_tokens, estimated_cost_usd)
-       SELECT $1::date, '__global__', 1, $2, $3, $4
-       WHERE $4 <= $5
+       SELECT $1::date, '__global__', 1, $2, $3, $4::numeric
+       WHERE $4::numeric <= $5::numeric
        ON CONFLICT (usage_date, user_id) DO UPDATE SET
          requests = ai_usage_daily.requests + 1,
          input_tokens = ai_usage_daily.input_tokens + EXCLUDED.input_tokens,
