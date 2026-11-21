@@ -76,6 +76,32 @@
     } catch { $('activityOwnerStats').textContent = 'Нәтижені жүктеу мүмкін болмады.'; }
   }
 
+  function renderMyActivities(activities) {
+    const list = $('myActivitiesList');
+    if (!activities.length) {
+      list.innerHTML = '<div class="my-activities-empty"><span>✦</span><strong>Әзірге тапсырма жасамадың</strong><p>Алғашқы тестіңді немесе карточка жинағыңды құрастыр. Жасағандарың осы тізімде сақталады.</p></div>';
+      return;
+    }
+    list.innerHTML = activities.map((activity) => {
+      const url = `/activities?id=${encodeURIComponent(activity.id)}`;
+      const typeLabel = activity.type === 'cards' ? 'Карточкалар' : 'Тест';
+      const date = new Date(activity.createdAt).toLocaleDateString();
+      return `<article class="my-activity-item" data-id="${safe(activity.id)}"><a class="my-activity-main" href="${url}"><span class="my-activity-icon">${activity.type === 'cards' ? '🗂️' : '✍️'}</span><span><strong>${safe(activity.title)}</strong><small>${typeLabel} · ${activity.itemsCount} тапсырма · ${date}</small></span></a><div class="my-activity-stats"><span><strong>${activity.completions}</strong> орындады</span><span>орташа <strong>${activity.average}%</strong></span></div><div class="my-activity-actions"><a class="btn" href="${url}">Ашу ↗</a><button class="btn" type="button" data-copy="${url}">Сілтемені көшіру</button></div></article>`;
+    }).join('');
+  }
+
+  async function loadMyActivities() {
+    const list = $('myActivitiesList');
+    list.innerHTML = '<div class="activity-loading">Тізім жаңартылып жатыр…</div>';
+    try {
+      const data = await API.myActivities();
+      renderMyActivities(data.activities || []);
+    } catch (err) {
+      list.innerHTML = `<div class="my-activities-empty"><strong>Тапсырмалар жүктелмеді</strong><p>${safe(err.message)}</p><button class="btn" type="button" id="retryMyActivities">Қайта жүктеу</button></div>`;
+      $('retryMyActivities')?.addEventListener('click', loadMyActivities);
+    }
+  }
+
   async function createActivity(event) {
     event.preventDefault();
     const button = $('publishActivity');
@@ -90,6 +116,7 @@
       $('activityShareResult').hidden = false;
       $('activityShareResult').scrollIntoView({ behavior: 'smooth', block: 'center' });
       await loadOwnerStats(result.id);
+      await loadMyActivities();
       status('activityCreateMessage', 'Тапсырма жасалды. Сілтемені бөлісе бер.', 'ok');
     } catch (err) {
       status('activityCreateMessage', err.message || 'Тапсырма жасау мүмкін болмады.', 'error');
@@ -102,7 +129,7 @@
     $('publicActivityHead').hidden = false;
     $('activityTake').hidden = false;
     const cardMode = activity.type === 'cards';
-    $('activityTake').innerHTML = `<div class="take-heading"><span class="plan-kicker">${cardMode ? 'КАРТОЧКАЛАР' : 'ОРТАҚ ТЕСТ'} · ТІРКЕЛУСІЗ</span><h1>${safe(activity.title)}</h1><p>${cardMode ? `${activity.items.length} оқу карточкасы · жауапты ашып, өзіңді белгіле.` : `${activity.items.length} сұрақ · нәтижені соңында көресің.`}</p><div class="take-meta"><span>${stats.completions} адам орындады</span>${stats.completions ? `<span>Орташа ${stats.average}%</span>` : '<span>Алғашқы болып орында!</span>'}</div></div><label class="activity-label take-name">Атың (міндетті емес)<input class="input" id="participantName" maxlength="32" placeholder="Қонақ" autocomplete="nickname"></label><div id="activityQuestionArea"></div><div class="activity-result" id="activityResult" hidden></div>`;
+    $('activityTake').innerHTML = `<div class="take-heading"><span class="plan-kicker">${cardMode ? 'КАРТОЧКАЛАР' : 'ОРТАҚ ТЕСТ'} · ТІРКЕЛУСІЗ</span><h1>${safe(activity.title)}</h1><p>${cardMode ? `${activity.items.length} оқу карточкасы · жауапты ашып, өзіңді белгіле.` : `${activity.items.length} сұрақ · нәтижені соңында көресің.`}</p><div class="take-meta"><span>${stats.completions} адам орындады</span>${stats.completions ? `<span>Орташа ${stats.average}%</span>` : '<span>Алғашқы болып орында!</span>'}</div></div><label class="activity-label take-name">Атың <span class="required-name">(міндетті)</span><input class="input" id="participantName" maxlength="32" placeholder="Есіміңді жаз" autocomplete="nickname" required></label><div id="activityQuestionArea"></div><div class="activity-result" id="activityResult" hidden></div>`;
     if (cardMode) renderCard(); else renderQuestion(0);
   }
 
@@ -141,8 +168,15 @@
 
   async function submitResult(answers) {
     const resultBox = $('activityResult');
+    const nameInput = $('participantName');
+    if (!nameInput.value.trim()) {
+      nameInput.setCustomValidity('Нәтижені жіберу үшін атыңды жаз.');
+      nameInput.reportValidity();
+      return;
+    }
+    nameInput.setCustomValidity('');
     try {
-      const response = await API.submitActivity(publicActivity.id, { name: $('participantName').value.trim(), answers });
+      const response = await API.submitActivity(publicActivity.id, { name: nameInput.value.trim(), answers });
       $('activityQuestionArea').hidden = true;
       resultBox.hidden = false;
       resultBox.innerHTML = `<span>ТАПСЫРМА АЯҚТАЛДЫ</span><strong>${response.result.percent}%</strong><p>${response.result.correct} / ${response.result.total} дұрыс</p><a class="btn btn-primary" href="/activities">Өзің де тапсырма жаса →</a><p class="take-success-note">Нәтиже авторға жіберілді. Тіркелудің қажеті болған жоқ.</p>`;
@@ -172,6 +206,17 @@
   typeButtons.forEach((button) => button.addEventListener('click', () => changeType(button.dataset.type)));
   $('addActivityItem').addEventListener('click', blankItem);
   $('activityBuilder').addEventListener('submit', createActivity);
+  $('refreshMyActivities').addEventListener('click', loadMyActivities);
+  $('myActivitiesList').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-copy]');
+    if (!button) return;
+    const fullUrl = new URL(button.dataset.copy, location.origin).href;
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      button.textContent = 'Көшірілді ✓';
+      setTimeout(() => { button.textContent = 'Сілтемені көшіру'; }, 1800);
+    } catch { button.textContent = 'Көшіру мүмкін болмады'; }
+  });
   $('copyActivityLink').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText($('activityShareUrl').value);
@@ -196,6 +241,6 @@
   if (id) loadPublicActivity(id);
   else {
     changeType('quiz');
-    Shell.init('activities');
+    Shell.init('activities').then((session) => { if (session) loadMyActivities(); });
   }
 })();

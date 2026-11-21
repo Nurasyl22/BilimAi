@@ -62,7 +62,8 @@
     createActivity: (body) => request('/api/activities', { method: 'POST', body }),
     getActivity: (id) => request(`/api/activities/${encodeURIComponent(id)}`),
     getActivityResults: (id) => request(`/api/activities/${encodeURIComponent(id)}/results`),
-    submitActivity: (id, body) => request(`/api/activities/${encodeURIComponent(id)}`, { method: 'POST', body })
+    submitActivity: (id, body) => request(`/api/activities/${encodeURIComponent(id)}`, { method: 'POST', body }),
+    myActivities: () => request('/api/activities/mine')
   };
 
   /* --------------------------------------------------------- көмекші */

@@ -3297,3 +3297,29 @@ select option { background: #fff; color: var(--ink); }
 }
 
 .activity-result-list { display:grid; flex-basis:100%; max-height:190px; overflow:auto; gap:5px; padding-top:7px; border-top:1px solid var(--line-2); }.activity-result-list>span { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 8px; background:#f8fafc; border-radius:7px; }.activity-result-list>span>strong { font-size:9px; }.activity-result-list small { color:var(--muted); font-size:8px; }
+.activity-library { max-width:840px; margin:14px auto 0; padding:19px 21px; border-radius:16px; }
+.activity-library-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px; }
+.activity-library-head h2 { margin:4px 0; font-size:16px; }
+.activity-library-head p { margin:0; color:var(--muted); font-size:9.5px; line-height:1.5; }
+.activity-library-head>.btn { flex:0 0 auto; padding:7px 10px; font-size:9px; }
+.my-activities-list { display:grid; gap:7px; }
+.my-activity-item { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:12px; padding:10px 11px; border:1px solid #e8edf5; border-radius:11px; }
+.my-activity-main { display:flex; min-width:0; align-items:center; gap:9px; }
+.my-activity-icon { display:grid; flex:0 0 auto; place-items:center; width:33px; height:33px; background:#f0f5ff; border-radius:9px; font-size:16px; }
+.my-activity-main>span:last-child { min-width:0; }
+.my-activity-main strong,.my-activity-main small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.my-activity-main strong { color:var(--ink-2); font-size:10.5px; }
+.my-activity-main small { margin-top:3px; color:var(--muted); font-size:8.5px; }
+.my-activity-stats { display:grid; gap:3px; color:var(--muted); font-size:8px; white-space:nowrap; }
+.my-activity-stats strong { color:var(--ink-2); }
+.my-activity-actions { display:flex; gap:5px; }
+.my-activity-actions .btn { padding:6px 8px; font-size:8px; white-space:nowrap; }
+.my-activities-empty { display:grid; justify-items:center; gap:5px; padding:19px 12px; text-align:center; }
+.my-activities-empty>span { color:#3475c5; font-size:21px; }
+.my-activities-empty strong { font-size:10.5px; }
+.my-activities-empty p { max-width:360px; margin:0; color:var(--muted); font-size:9px; line-height:1.5; }
+.my-activities-empty .btn { margin-top:4px; padding:6px 9px; font-size:9px; }
+.required-name { color:#d92d20; font-size:9px; font-weight:500; }
+.activity-public-mode #activityLibrary { display:none; }
+@media(max-width:700px) { .my-activity-item { grid-template-columns:minmax(0,1fr) auto; gap:8px; }.my-activity-stats { grid-column:1; grid-row:2; grid-template-columns:auto auto; }.my-activity-actions { grid-column:2; grid-row:1 / span 2; flex-direction:column; } }
+@media(max-width:420px) { .activity-library { padding:14px; }.activity-library-head { align-items:flex-start; }.my-activity-item { grid-template-columns:1fr; }.my-activity-stats,.my-activity-actions { grid-column:auto; grid-row:auto; }.my-activity-actions { flex-direction:row; }.my-activity-actions .btn { flex:1; } }

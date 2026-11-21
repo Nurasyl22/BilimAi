@@ -124,6 +124,20 @@ async function handleApi(req, res, url) {
     return sendJson(res, 201, { ok: true, id, url: `/activities?id=${encodeURIComponent(id)}` });
   }
 
+  if (pathname === '/api/activities/mine' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const activities = Object.values(db.activities || {})
+      .filter((activity) => activity.creatorId === found.user.id)
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+      .map((activity) => {
+        const results = Array.isArray(activity.submissions) ? activity.submissions : [];
+        const average = results.length ? Math.round(results.reduce((sum, result) => sum + (Number(result.percent) || 0), 0) / results.length) : 0;
+        return { id: activity.id, title: activity.title, type: activity.type, itemsCount: activity.items.length, createdAt: activity.createdAt, completions: results.length, average };
+      });
+    return sendJson(res, 200, { ok: true, activities });
+  }
+
   const activityMatch = pathname.match(/^\/api\/activities\/([A-Za-z0-9_-]{12})$/);
   const activityResultsMatch = pathname.match(/^\/api\/activities\/([A-Za-z0-9_-]{12})\/results$/);
   if (activityResultsMatch && method === 'GET') {
@@ -154,7 +168,8 @@ async function handleApi(req, res, url) {
     const activity = db.activities && db.activities[activityMatch[1]];
     if (!activity) return sendError(res, 404, 'Бұл тапсырма табылмады немесе сілтеме қате.');
     const body = await readBody(req);
-    const name = String(body.name || '').trim().slice(0, 32) || 'Қонақ';
+    const name = String(body.name || '').trim().slice(0, 32);
+    if (!name) return sendError(res, 400, 'Нәтижені жіберу үшін атыңды жаз.');
     if (!Array.isArray(body.answers) || body.answers.length !== activity.items.length) return sendError(res, 400, 'Барлық тапсырманы аяқта.');
     let correct = 0;
     if (activity.type === 'quiz') {
