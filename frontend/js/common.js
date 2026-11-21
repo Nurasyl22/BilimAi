@@ -163,6 +163,7 @@
     { key: 'tutor', href: '/tutor', icon: 'chat', label: 'nav.tutor' },
     { key: 'notes', href: '/notes', icon: 'notes', label: 'nav.notes' },
     { key: 'quiz', href: '/quiz', icon: 'quiz', label: 'nav.quiz' },
+    { key: 'explain', href: '/explain', icon: 'notes', label: 'Түсіндіру' },
     { key: 'progress', href: '/progress', icon: 'chart', label: 'nav.progress' }
   ];
 

@@ -269,8 +269,6 @@
     if (!topicsEl) return;
     topicsEl.innerHTML = '';
     subject.topics.forEach((topic) => {
-      const row = document.createElement('div');
-      row.className = 'quiz-topic-row';
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'quiz-topic-option';
@@ -280,14 +278,7 @@
         topicsEl.querySelectorAll('.quiz-topic-option').forEach((item) => item.classList.toggle('is-selected', item === button));
         if (startBtn) startBtn.disabled = false;
       });
-      row.appendChild(button);
-      const explain = document.createElement('a');
-      explain.className = 'quiz-topic-explain';
-      explain.href = `/explain?grade=${encodeURIComponent(currentGrade)}&subject=${encodeURIComponent(subject.name)}&topic=${encodeURIComponent(topic)}`;
-      explain.textContent = 'Түсіндіру';
-      explain.setAttribute('aria-label', `${topic} тақырыбын түсіндіру`);
-      row.appendChild(explain);
-      topicsEl.appendChild(row);
+      topicsEl.appendChild(button);
     });
   }
 
