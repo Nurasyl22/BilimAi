@@ -94,27 +94,35 @@ async function handleApi(req, res, url) {
     if (!found) return sendError(res, 401, 'Тапсырма жасау үшін BilimAI аккаунтыңа кір. Орындаушыларға тіркелудің қажеті жоқ.');
     const body = await readBody(req);
     const title = String(body.title || '').trim().slice(0, 100);
-    const type = body.type === 'cards' ? 'cards' : body.type === 'quiz' ? 'quiz' : '';
+    const type = body.type === 'match' ? 'match' : body.type === 'cards' ? 'cards' : body.type === 'quiz' ? 'quiz' : '';
     if (title.length < 3) return sendError(res, 400, 'Тапсырма атауы кемінде 3 таңба болсын.');
     if (!type || !Array.isArray(body.items)) return sendError(res, 400, 'Тапсырма түрі немесе мазмұны жарамсыз.');
     if (Object.values(db.activities || {}).filter((activity) => activity.creatorId === found.user.id).length >= 5) return sendError(res, 429, 'Бір қолданушы ең көбі 5 тапсырма жасай алады. Алдымен бар тапсырмаларыңның бірін өшір.');
-    const limit = type === 'quiz' ? 25 : 40;
+    const limit = type === 'cards' ? 40 : 25;
     if (body.items.length < 1 || body.items.length > limit) return sendError(res, 400, `Тапсырмада 1–${limit} элемент болуы керек.`);
     const items = [];
     for (const raw of body.items) {
       if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return sendError(res, 400, 'Тапсырма элементінің пішімі қате.');
-      const prompt = String((type === 'cards' ? raw.front : raw.question) || '').trim().slice(0, 500);
+      const prompt = String((type === 'cards' ? raw.front : type === 'match' ? raw.left : raw.question) || '').trim().slice(0, 500);
       const answer = String((type === 'cards' ? raw.back : '') || '').trim().slice(0, 800);
       if (!prompt) return sendError(res, 400, 'Бос сұрақ немесе карточка бар.');
       if (type === 'cards') {
         if (!answer) return sendError(res, 400, 'Әр карточкаға жауап жаз.');
         items.push({ front: prompt, back: answer });
+      } else if (type === 'match') {
+        const left = String(raw.left || '').trim().slice(0, 300);
+        const right = String(raw.right || '').trim().slice(0, 300);
+        if (!left || !right) return sendError(res, 400, 'Әр жұптың екі жағын да толтыр.');
+        items.push({ left, right });
       } else {
         const options = Array.isArray(raw.options) ? raw.options.map((option) => String(option).trim().slice(0, 300)).slice(0, 5) : [];
         const correct = Number(raw.correct);
         if (options.length < 2 || options.some((option) => !option) || !Number.isInteger(correct) || correct < 0 || correct >= options.length) return sendError(res, 400, 'Әр тест сұрағына кемінде 2 нұсқа және дұрыс жауап таңда.');
         items.push({ question: prompt, options, correct });
       }
+    }
+    if (type === 'match' && new Set(items.map((item) => item.right.normalize('NFKC').trim().toLocaleLowerCase('kk'))).size !== items.length) {
+      return sendError(res, 400, 'Сәйкестендіру жауаптары бір-бірінен бөлек болсын.');
     }
     if (!db.activities) db.activities = {};
     let id;
@@ -203,10 +211,15 @@ async function handleApi(req, res, url) {
     const scores = submissions.map((result) => Number(result.percent)).filter(Number.isFinite);
     const items = activity.type === 'quiz'
       ? activity.items.map(({ question, options }) => ({ question, options }))
-      : activity.items.map(({ front, back }) => ({ front, back }));
+      : activity.type === 'match'
+        ? activity.items.map(({ left }) => ({ left }))
+        : activity.items.map(({ front, back }) => ({ front, back }));
+    const matchOptions = activity.type === 'match'
+      ? activity.items.map(({ right }) => right).sort(() => Math.random() - 0.5)
+      : undefined;
     return sendJson(res, 200, {
       ok: true,
-      activity: { id: activity.id, title: activity.title, type: activity.type, items, createdAt: activity.createdAt },
+      activity: { id: activity.id, title: activity.title, type: activity.type, items, ...(matchOptions ? { matchOptions } : {}), createdAt: activity.createdAt },
       stats: { completions: submissions.length, average: scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : 0 }
     });
   }
@@ -234,6 +247,12 @@ async function handleApi(req, res, url) {
         if (!Number.isInteger(answer) || answer < 0 || answer >= activity.items[index].options.length) return sendError(res, 400, 'Әр сұраққа бір жауап таңда.');
         if (answer === activity.items[index].correct) correct += 1;
       }
+    } else if (activity.type === 'match') {
+      const answers = body.answers.map((answer) => String(answer || '').trim());
+      const expected = activity.items.map((item) => item.right);
+      if (answers.some((answer) => !expected.includes(answer))) return sendError(res, 400, 'Әр сұраққа бір сәйкестік таңда.');
+      if (new Set(answers).size !== answers.length) return sendError(res, 400, 'Әр жұпқа бөлек жауап таңда.');
+      correct = answers.filter((answer, index) => answer === expected[index]).length;
     } else {
       correct = body.answers.filter((answer) => answer === true).length;
     }

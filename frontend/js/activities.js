@@ -40,12 +40,15 @@
   function blankItem() {
     const list = $('activityBuilderList');
     const count = list.children.length;
-    if (count >= (type === 'quiz' ? 25 : 40)) return status('activityCreateMessage', `Ең көбі ${type === 'quiz' ? 25 : 40} тапсырма қосылады.`, 'error');
+    const maxItems = type === 'cards' ? 40 : 25;
+    if (count >= maxItems) return status('activityCreateMessage', `Ең көбі ${maxItems} тапсырма қосылады.`, 'error');
     const row = document.createElement('article');
     row.className = 'activity-item-editor';
     if (type === 'quiz') {
       const group = `correct-${crypto.randomUUID()}`;
       row.innerHTML = `<div class="activity-item-head"><strong>Сұрақ ${count + 1}</strong><button class="activity-remove" type="button" aria-label="Сұрақты өшіру">×</button></div><label class="activity-label">Сұрақ мәтіні<textarea class="input activity-question" maxlength="500" rows="2" required></textarea></label><div class="activity-options">${[1, 2, 3, 4].map((n) => `<label class="activity-option"><input type="radio" name="${group}" value="${n - 1}" ${n === 1 ? 'checked' : ''}><input class="input" maxlength="300" placeholder="Жауап нұсқасы ${n}" required></label>`).join('')}</div><small class="activity-hint">Дұрыс жауаптың жанындағы дөңгелекті белгіле.</small>`;
+    } else if (type === 'match') {
+      row.innerHTML = `<div class="activity-item-head"><strong>Жұп ${count + 1}</strong><button class="activity-remove" type="button" aria-label="Жұпты өшіру">×</button></div><div class="activity-match-fields"><label class="activity-label">Сәйкестендіретін ұғым<input class="input activity-match-left" maxlength="300" placeholder="Мысалы: Астана" required></label><label class="activity-label">Оның жұбы / сипаттамасы<input class="input activity-match-right" maxlength="300" placeholder="Мысалы: Қазақстанның астанасы" required></label></div>`;
     } else {
       row.innerHTML = `<div class="activity-item-head"><strong>Карточка ${count + 1}</strong><button class="activity-remove" type="button" aria-label="Карточканы өшіру">×</button></div><label class="activity-label">Алдыңғы бет<textarea class="input activity-front" maxlength="500" rows="2" placeholder="Сұрақ немесе ұғым" required></textarea></label><label class="activity-label">Жауабы<textarea class="input activity-back" maxlength="800" rows="2" placeholder="Жауап немесе түсіндірме" required></textarea></label>`;
     }
@@ -61,7 +64,7 @@
   function renumber() {
     [...$('activityBuilderList').children].forEach((item, index) => {
       const strong = item.querySelector('.activity-item-head strong');
-      if (strong) strong.textContent = `${type === 'quiz' ? 'Сұрақ' : 'Карточка'} ${index + 1}`;
+      if (strong) strong.textContent = `${type === 'quiz' ? 'Сұрақ' : type === 'match' ? 'Жұп' : 'Карточка'} ${index + 1}`;
     });
   }
 
@@ -72,13 +75,14 @@
     $('activityBuilderList').replaceChildren();
     blankItem();
     blankItem();
-    $('addActivityItem').textContent = next === 'quiz' ? '＋ Сұрақ қосу' : '＋ Карточка қосу';
+    $('addActivityItem').textContent = next === 'quiz' ? '＋ Сұрақ қосу' : next === 'match' ? '＋ Жұп қосу' : '＋ Карточка қосу';
     status('activityCreateMessage', '', '');
   }
 
   function collectItems() {
     return [...$('activityBuilderList').children].map((row) => {
       if (type === 'cards') return { front: row.querySelector('.activity-front').value.trim(), back: row.querySelector('.activity-back').value.trim() };
+      if (type === 'match') return { left: row.querySelector('.activity-match-left').value.trim(), right: row.querySelector('.activity-match-right').value.trim() };
       const inputs = [...row.querySelectorAll('.activity-options .input')];
       return {
         question: row.querySelector('.activity-question').value.trim(),
@@ -157,7 +161,7 @@
     }
     list.innerHTML = activities.map((activity) => {
       const url = `/activities?id=${encodeURIComponent(activity.id)}`;
-      const typeLabel = activity.type === 'cards' ? 'Карточкалар' : 'Тест';
+      const typeLabel = activity.type === 'cards' ? 'Карточкалар' : activity.type === 'match' ? 'Сәйкестендіру' : 'Тест';
       const date = new Date(activity.createdAt).toLocaleDateString();
       return `<article class="my-activity-item" data-id="${safe(activity.id)}"><button class="my-activity-main" type="button" data-open-activity="${safe(activity.id)}"><span class="my-activity-icon">${activity.type === 'cards' ? '🗂️' : '✍️'}</span><span><strong>${safe(activity.title)}</strong><small>${typeLabel} · ${activity.itemsCount} тапсырма · ${date}</small></span><span class="my-activity-chevron">Толығырақ →</span></button><div class="my-activity-stats"><span><strong>${activity.completions}</strong> орындады</span><span>орташа <strong>${activity.average}%</strong></span></div><div class="my-activity-actions"><button class="btn" type="button" data-copy="${url}">Сілтемені көшіру</button><button class="btn btn-danger" type="button" data-delete-activity="${safe(activity.id)}">Өшіру</button></div></article>`;
     }).join('');
@@ -187,7 +191,7 @@
       const [{ results }, { stats }] = await Promise.all([API.getActivityResults(id), API.getActivity(id)]);
       const rows = results.length ? results.map((result) => `<article class="dialog-result-row" data-result-id="${safe(result.id)}"><span class="dialog-result-avatar">${safe(String(result.name).trim().slice(0, 1).toUpperCase())}</span><span class="dialog-result-person"><strong>${safe(result.name)}</strong><small>${new Date(result.createdAt).toLocaleString()}</small></span><span class="dialog-result-score"><strong>${result.percent}%</strong><small>${result.correct}/${result.total} дұрыс</small></span><span class="dialog-result-actions"><button type="button" data-edit-result="${safe(result.id)}">Атын өзгерту</button><button type="button" data-delete-result="${safe(result.id)}">Өшіру</button></span></article>`).join('') : '<div class="my-activities-empty"><span>✦</span><strong>Әзірге ешкім орындаған жоқ</strong><p>Орындау сілтемесін бөліссең, келген нәтижелер осында көрінеді.</p></div>';
       const url = new URL(`/activities?id=${encodeURIComponent(id)}`, location.origin).href;
-      content.innerHTML = `<h2 id="myActivityDialogTitle">${safe(activity.title)}</h2><p class="detail-dialog-subtitle">${activity.type === 'cards' ? 'Карточкалар жинағы' : 'Ортақ тест'} · ${activity.itemsCount} тапсырма</p><div class="dialog-result-summary"><div><strong>${stats.completions}</strong><small>орындаған адам</small></div><div><strong>${stats.average}%</strong><small>орташа нәтиже</small></div><div><strong>${results.length}</strong><small>жіберілген жұмыс</small></div></div><div class="dialog-section-head"><strong>Орындағандар</strong><span>${results.length} нәтиже</span></div><div class="dialog-results-list">${rows}</div><div class="detail-dialog-actions"><button class="btn btn-primary" type="button" data-dialog-copy="${safe(url)}">Сілтемені көшіру</button><a class="btn" href="${safe(`/activities?id=${encodeURIComponent(id)}`)}" target="_blank" rel="noopener">Тапсырманы ашу ↗</a></div>`;
+      content.innerHTML = `<h2 id="myActivityDialogTitle">${safe(activity.title)}</h2><p class="detail-dialog-subtitle">${activity.type === 'cards' ? 'Карточкалар жинағы' : activity.type === 'match' ? 'Сәйкестендіру тапсырмасы' : 'Ортақ тест'} · ${activity.itemsCount} тапсырма</p><div class="dialog-result-summary"><div><strong>${stats.completions}</strong><small>орындаған адам</small></div><div><strong>${stats.average}%</strong><small>орташа нәтиже</small></div><div><strong>${results.length}</strong><small>жіберілген жұмыс</small></div></div><div class="dialog-section-head"><strong>Орындағандар</strong><span>${results.length} нәтиже</span></div><div class="dialog-results-list">${rows}</div><div class="detail-dialog-actions"><button class="btn btn-primary" type="button" data-dialog-copy="${safe(url)}">Сілтемені көшіру</button><a class="btn" href="${safe(`/activities?id=${encodeURIComponent(id)}`)}" target="_blank" rel="noopener">Тапсырманы ашу ↗</a></div>`;
     } catch (err) {
       content.innerHTML = `<div class="my-activities-empty"><strong>Нәтижелерді жүктеу мүмкін болмады</strong><p>${safe(err.message)}</p></div>`;
     }
@@ -195,11 +199,15 @@
 
   async function createActivity(event) {
     event.preventDefault();
+    const items = collectItems();
+    if (type === 'match' && new Set(items.map((item) => item.right.normalize('NFKC').trim().toLocaleLowerCase('kk'))).size !== items.length) {
+      return status('activityCreateMessage', 'Сәйкестендіру жауаптары қайталанбасын.', 'error');
+    }
     const button = $('publishActivity');
     button.disabled = true;
     status('activityCreateMessage', 'Сілтеме дайындалып жатыр…', '');
     try {
-      const result = await API.createActivity({ title: $('activityTitle').value.trim(), type, items: collectItems() });
+      const result = await API.createActivity({ title: $('activityTitle').value.trim(), type, items });
       const fullUrl = new URL(result.url, location.origin).href;
       $('shareResultTitle').textContent = $('activityTitle').value.trim();
       $('activityShareUrl').value = fullUrl;
@@ -220,8 +228,28 @@
     $('publicActivityHead').hidden = false;
     $('activityTake').hidden = false;
     const cardMode = activity.type === 'cards';
-    $('activityTake').innerHTML = `<div class="take-heading"><span class="plan-kicker">${cardMode ? 'КАРТОЧКАЛАР' : 'ОРТАҚ ТЕСТ'} · ТІРКЕЛУСІЗ</span><h1>${safe(activity.title)}</h1><p>${cardMode ? `${activity.items.length} оқу карточкасы · жауапты ашып, өзіңді белгіле.` : `${activity.items.length} сұрақ · нәтижені соңында көресің.`}</p><div class="take-meta"><span>${stats.completions} адам орындады</span>${stats.completions ? `<span>Орташа ${stats.average}%</span>` : '<span>Алғашқы болып орында!</span>'}<span>Бір атпен және құрылғыдан бір рет</span></div></div><label class="activity-label take-name">Атың <span class="required-name">(міндетті)</span><input class="input" id="participantName" maxlength="32" placeholder="Есіміңді жаз" autocomplete="nickname" required></label><div id="activityQuestionArea"></div><div class="activity-result" id="activityResult" hidden></div>`;
-    if (cardMode) renderCard(); else renderQuestion(0);
+    const matchMode = activity.type === 'match';
+    const typeLabel = cardMode ? 'КАРТОЧКАЛАР' : matchMode ? 'СӘЙКЕСТЕНДІРУ' : 'ОРТАҚ ТЕСТ';
+    const intro = cardMode ? `${activity.items.length} оқу карточкасы · жауапты ашып, өзіңді белгіле.` : matchMode ? `${activity.items.length} жұпты дұрыс ұғыммен сәйкестендір.` : `${activity.items.length} сұрақ · нәтижені соңында көресің.`;
+    $('activityTake').innerHTML = `<div class="take-heading"><span class="plan-kicker">${typeLabel} · ТІРКЕЛУСІЗ</span><h1>${safe(activity.title)}</h1><p>${intro}</p><div class="take-meta"><span>${stats.completions} адам орындады</span>${stats.completions ? `<span>Орташа ${stats.average}%</span>` : '<span>Алғашқы болып орында!</span>'}<span>Бір атпен және құрылғыдан бір рет</span></div></div><label class="activity-label take-name">Атың <span class="required-name">(міндетті)</span><input class="input" id="participantName" maxlength="32" placeholder="Есіміңді жаз" autocomplete="nickname" required></label><div id="activityQuestionArea"></div><div class="activity-result" id="activityResult" hidden></div>`;
+    if (cardMode) renderCard(); else if (matchMode) renderMatching(); else renderQuestion(0);
+  }
+
+  function renderMatching() {
+    const options = publicActivity.matchOptions || [];
+    $('activityQuestionArea').innerHTML = `<form id="publicMatchForm"><div class="take-question-count">СӘЙКЕСТЕНДІРУ · ${publicActivity.items.length} ЖҰП<div class="take-progress"><i style="width:100%"></i></div></div><div class="match-instructions">Әр ұғымның қасынан өзіне сәйкес жауапты таңда. Бір жауапты бір-ақ рет қолдануға болады.</div><div class="match-list">${publicActivity.items.map((item, index) => `<label class="match-row"><span class="match-left">${safe(item.left)}</span><span class="match-arrow" aria-hidden="true">↔</span><select class="match-select" name="match-${index}" required><option value="">Жауапты сонго…</option>${options.map((option) => `<option value="${safe(option)}">${safe(option)}</option>`).join('')}</select></label>`).join('')}</div><button class="btn btn-primary match-submit" type="submit">Нәтижені көру</button></form>`;
+    const selects = [...$('publicMatchForm').querySelectorAll('.match-select')];
+    const updateOptions = () => {
+      const selected = selects.map((select) => select.value).filter(Boolean);
+      selects.forEach((select) => [...select.options].forEach((option) => {
+        option.disabled = Boolean(option.value && selected.includes(option.value) && select.value !== option.value);
+      }));
+    };
+    selects.forEach((select) => select.addEventListener('change', updateOptions));
+    $('publicMatchForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      await submitResult(selects.map((select) => select.value));
+    });
   }
 
   function renderQuestion(index) {
