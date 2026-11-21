@@ -5,9 +5,9 @@
  *
  * Келісім (тесттер осыған сүйенеді):
  *   #profileName #profileEmail #profileAvatar
- *   #infoGrade #infoSchool #infoCity #infoBio #infoJoined
+ *   #infoGrade #infoBio #infoJoined
  *   #statPoints #statTests #statAverage #statNotes
- *   #setName #setBio #setCity #setGrade  (.color-choice[data-color])
+ *   #setName #setBio #setGrade  (.color-choice[data-color])
  *   #panel-overview #panel-stats #panel-settings  (hidden қасиетімен)
  *   .profile-tab[data-tab] / .profile-tab.active
  *   #profileForm (submit) → #profileMsg
@@ -89,12 +89,6 @@
     const gradeEl = $('infoGrade');
     if (gradeEl) gradeEl.textContent = user.grade || empty;
 
-    const schoolEl = $('infoSchool');
-    if (schoolEl) schoolEl.textContent = user.school || empty;
-
-    const cityEl = $('infoCity');
-    if (cityEl) cityEl.textContent = user.city || empty;
-
     const joinedEl = $('infoJoined');
     if (joinedEl) joinedEl.textContent = user.createdAt ? UiKit.formatDate(user.createdAt) : '—';
 
@@ -106,7 +100,7 @@
     // шағын чиптер
     const chips = $('profileChips');
     if (chips) {
-      const items = [user.grade, user.school, user.city].filter(Boolean);
+      const items = [user.grade && `${user.grade}-сынып`].filter(Boolean);
       chips.innerHTML = items
         .map((text) => `<span class="badge">${UiKit.escapeHtml(text)}</span>`)
         .join('');
@@ -116,9 +110,7 @@
 
     // форманы толтырамыз
     if ($('setName')) $('setName').value = user.name || '';
-    if ($('setGrade')) $('setGrade').value = user.grade || '';
-    if ($('setSchool')) $('setSchool').value = user.school || '';
-    if ($('setCity')) $('setCity').value = user.city || '';
+    if ($('setGrade')) $('setGrade').value = ['5', '6', '7', '8', '9', '10', '11'].includes(String(user.grade)) ? String(user.grade) : '';
     if ($('setBio')) $('setBio').value = user.bio || '';
     if ($('setLanguage')) $('setLanguage').value = I18n.lang;
   }
@@ -162,8 +154,6 @@
       const payload = {
         name: String(($('setName') || {}).value || '').trim(),
         grade: String(($('setGrade') || {}).value || '').trim(),
-        school: String(($('setSchool') || {}).value || '').trim(),
-        city: String(($('setCity') || {}).value || '').trim(),
         bio: String(($('setBio') || {}).value || '').trim(),
         language: ($('setLanguage') || {}).value || I18n.lang,
         avatarColor: color
@@ -171,6 +161,11 @@
 
       if (payload.name.length < 2) {
         setMessage(msg, 'Аты кемінде 2 таңба болуы керек.', 'error');
+        return;
+      }
+
+      if (!['5', '6', '7', '8', '9', '10', '11'].includes(payload.grade)) {
+        setMessage(msg, '5–11 сынып арасынан бір сынып таңда.', 'error');
         return;
       }
 

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <title>BilimAI — Күнделікті оқу жоспары</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+      <main class="page plan-page">
+        <div class="page-intro"><div><h1 data-i18n="topbar.plan.title">Күнделікті оқу жоспары</h1><p data-i18n="topbar.plan.sub">Күніңді жоспарла, мақсатыңа жақында</p></div></div>
+        <section class="plan-hero" aria-labelledby="planGreeting">
+          <div class="plan-hero-copy"><span class="plan-kicker" data-i18n="plan.today">БҮГІНГІ МАҚСАТ</span><h2 id="planGreeting">Бүгінгі күніңді өз қолыңмен құр</h2><p>Пәндеріңді жоспарла, әр қадамды белгілеп отыр — ілгерілеуің бірден көрінеді.</p></div>
+          <div class="plan-progress-ring" id="planRing" style="--plan-progress:0%"><div><strong id="planPercent">0%</strong><span>орындалды</span></div></div>
+        </section>
+        <section class="plan-summary" aria-label="Күн жоспарының көрсеткіштері">
+          <article class="plan-metric"><span class="plan-metric-icon">◷</span><div><strong id="planMinutes">0 мин</strong><small>Жоспарланған уақыт</small></div></article>
+          <article class="plan-metric"><span class="plan-metric-icon">✓</span><div><strong id="planDoneCount">0 / 0</strong><small>Аяқталған тапсырма</small></div></article>
+          <article class="plan-metric"><span class="plan-metric-icon">✦</span><div><strong id="planStreak">Бастауға дайынсың</strong><small>Бүгінгі қарқын</small></div></article>
+        </section>
+        <div class="plan-layout">
+          <section class="card plan-tasks-card">
+            <div class="plan-section-head"><div><span class="plan-kicker" data-i18n="plan.schedule">КҮН ТӘРТІБІ</span><h2>Бүгінгі тапсырмалар</h2></div><input class="plan-date" type="date" id="planDate" aria-label="Жоспар күні"></div>
+            <div class="plan-filter-row" role="group" aria-label="Тапсырмаларды сүзу"><button class="plan-filter active" type="button" data-filter="all">Барлығы</button><button class="plan-filter" type="button" data-filter="open">Орындалмаған</button><button class="plan-filter" type="button" data-filter="done">Дайын</button></div>
+            <div class="plan-task-list" id="planTasks" aria-live="polite"></div>
+            <form class="plan-add-form" id="planForm">
+              <label for="planTitle">Жаңа тапсырма</label><input id="planTitle" class="input" maxlength="120" placeholder="Мысалы: Бөлшектерді қайталау" required>
+              <div class="plan-form-grid"><div><label for="planSubject">Пән</label><select id="planSubject"><option value="general">Жалпы</option><option>Математика</option><option>Қазақ тілі</option><option>Әдебиет</option><option>Ағылшын тілі</option><option>Қазақстан тарихы</option><option>Физика</option><option>Химия</option><option>Биология</option><option>География</option><option>Информатика</option></select></div><div><label for="planDuration">Уақыт</label><select id="planDuration"><option value="15">15 минут</option><option value="25" selected>25 минут</option><option value="40">40 минут</option><option value="60">60 минут</option><option value="90">90 минут</option></select></div></div>
+              <div class="plan-form-bottom"><div><label for="planPriority">Басымдық</label><select id="planPriority"><option value="normal">Қалыпты</option><option value="high">Маңызды</option><option value="low">Қосымша</option></select></div><button class="btn btn-primary" type="submit"><span>＋</span> Тапсырма қосу</button></div>
+              <p class="message-box" id="planMessage" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <aside class="plan-side">
+            <section class="card focus-card"><span class="plan-kicker">ЗЕЙІН УАҚЫТЫ</span><h2>Фокус таймері</h2><p>25 минут оқы, аздап тынық, сосын жалғастыр.</p><div class="focus-clock" id="focusClock">25:00</div><div class="focus-progress"><span id="focusBar"></span></div><div class="focus-actions"><button class="btn btn-primary" type="button" id="focusStart">Бастау</button><button class="btn" type="button" id="focusReset">Қайта бастау</button></div><div class="focus-presets"><button class="active" type="button" data-minutes="25">25 мин</button><button type="button" data-minutes="15">15 мин</button><button type="button" data-minutes="5">Үзіліс · 5</button></div></section>
+            <section class="plan-tip"><span>✦</span><div><strong>Кішкентай қадам — үлкен нәтиже</strong><p>Бір тапсырмаға зейін қой. Дайын болған соң белгілеп, келесіге өт.</p></div></section>
+            <section class="card plan-history"><span class="plan-kicker">ЖОСПАР ТУРАЛЫ</span><h2>Өз қарқыныңмен оқы</h2><p>Әр күннің жоспары бөлек сақталады. Бүгінгі аяқтаған жұмысың ертеңгі мақсатыңды таңдауға көмектеседі.</p><a class="btn" href="/progress">Прогресті көру →</a></section>
+          </aside>
+        </div>
+      </main>
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+  <script src="/js/i18n.js"></script><script src="/js/common.js"></script><script src="/js/plan.js"></script>
+</body>
+</html>

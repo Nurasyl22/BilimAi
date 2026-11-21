@@ -109,8 +109,6 @@ function publicUser(user) {
     name: user.name,
     email: user.email,
     grade: user.grade || '',
-    school: user.school || '',
-    city: user.city || '',
     bio: user.bio || '',
     language: user.language || 'kk',
     avatarColor: user.avatarColor || 'blue',

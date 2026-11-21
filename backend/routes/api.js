@@ -105,8 +105,6 @@ async function handleApi(req, res, url) {
       email,
       passwordHash: hashPassword(password),
       grade: String(body.grade || '').trim().slice(0, 40),
-      school: String(body.school || '').trim().slice(0, 80),
-      city: String(body.city || '').trim().slice(0, 60),
       bio: '',
       language: ['kk', 'ru', 'en'].includes(body.language) ? body.language : 'kk',
       avatarColor: AVATAR_COLORS[db.users.length % AVATAR_COLORS.length],
@@ -184,9 +182,8 @@ async function handleApi(req, res, url) {
     if (name.length < 2) errors.push('Аты кемінде 2 таңба болуы керек.');
     if (name.length > 60) errors.push('Аты тым ұзын (ең көбі 60 таңба).');
 
-    const grade = body.grade !== undefined ? String(body.grade).trim().slice(0, 40) : found.user.grade;
-    const school = body.school !== undefined ? String(body.school).trim().slice(0, 80) : found.user.school;
-    const city = body.city !== undefined ? String(body.city).trim().slice(0, 60) : found.user.city;
+    const grade = body.grade !== undefined ? String(body.grade).trim() : String(found.user.grade || '');
+    if (body.grade !== undefined && !/^(5|6|7|8|9|10|11)$/.test(grade)) errors.push('5–11 сынып арасынан бір сынып таңда.');
     const bio = body.bio !== undefined ? String(body.bio).trim().slice(0, 300) : found.user.bio;
     const language = ['kk', 'ru', 'en'].includes(body.language) ? body.language : found.user.language;
     let avatarColor = found.user.avatarColor || 'blue';
@@ -194,11 +191,46 @@ async function handleApi(req, res, url) {
 
     if (errors.length) return sendError(res, 400, errors[0], { errors });
 
-    Object.assign(found.user, { name, grade, school, city, bio, language, avatarColor });
+    Object.assign(found.user, { name, grade, bio, language, avatarColor });
     found.user.updatedAt = new Date().toISOString();
     await saveDb();
 
     return sendJson(res, 200, { ok: true, user: publicUser(found.user) });
+  }
+
+  if (pathname === '/api/plan' && (method === 'GET' || method === 'PUT')) {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const date = String(url.searchParams.get('date') || '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
+      return sendError(res, 400, 'Күн пішімі жарамсыз.');
+    }
+    const db = loadDb();
+    if (!db.plans) db.plans = {};
+    const userPlans = db.plans[found.user.id] || (db.plans[found.user.id] = {});
+    if (method === 'GET') return sendJson(res, 200, { ok: true, tasks: userPlans[date] || [] });
+
+    const body = await readBody(req);
+    if (!Array.isArray(body.tasks) || body.tasks.length > 40) return sendError(res, 400, 'Жоспарда 40-тан көп тапсырма болмауы керек.');
+    const tasks = [];
+    for (const raw of body.tasks) {
+      if (!raw || typeof raw !== 'object') continue;
+      const title = String(raw.title || '').trim().slice(0, 120);
+      if (!title) continue;
+      const minutes = Number(raw.minutes);
+      const priority = ['low', 'normal', 'high'].includes(raw.priority) ? raw.priority : 'normal';
+      tasks.push({
+        id: String(raw.id || crypto.randomUUID()).slice(0, 80),
+        title,
+        subject: String(raw.subject || 'general').slice(0, 24),
+        minutes: Number.isInteger(minutes) ? Math.min(240, Math.max(5, minutes)) : 25,
+        priority,
+        done: raw.done === true
+      });
+    }
+    userPlans[date] = tasks;
+    await saveDb();
+    return sendJson(res, 200, { ok: true, tasks });
   }
 
   /* -------------------------------------------- profile: password */

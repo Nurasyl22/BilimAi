@@ -50,14 +50,6 @@
                 <dd id="infoGrade">—</dd>
               </div>
               <div class="info-item">
-                <dt data-i18n="profile.info.school">Мектеп</dt>
-                <dd id="infoSchool">—</dd>
-              </div>
-              <div class="info-item">
-                <dt data-i18n="profile.info.city">Қала</dt>
-                <dd id="infoCity">—</dd>
-              </div>
-              <div class="info-item">
                 <dt data-i18n="profile.info.joined">Қосылған күн</dt>
                 <dd id="infoJoined">—</dd>
               </div>
@@ -115,18 +107,11 @@
               <div class="form-grid">
                 <div class="field">
                   <label for="setGrade" data-i18n="profile.field.grade">Сынып</label>
-                  <input class="input" type="text" id="setGrade" name="grade">
-                </div>
-                <div class="field">
-                  <label for="setSchool" data-i18n="profile.field.school">Мектеп</label>
-                  <input class="input" type="text" id="setSchool" name="school">
-                </div>
-              </div>
-
-              <div class="form-grid">
-                <div class="field">
-                  <label for="setCity" data-i18n="profile.field.city">Қала</label>
-                  <input class="input" type="text" id="setCity" name="city">
+                  <select id="setGrade" name="grade" required>
+                    <option value="" disabled data-i18n="profile.grade.choose">Сыныбыңды таңда</option>
+                    <option value="5">5</option><option value="6">6</option><option value="7">7</option>
+                    <option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option>
+                  </select>
                 </div>
                 <div class="field">
                   <label for="setLanguage" data-i18n="profile.field.language">Интерфейс тілі</label>

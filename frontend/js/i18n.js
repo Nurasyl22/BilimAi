@@ -32,6 +32,7 @@
       'nav.notes': 'Ақылды конспект',
       'nav.quiz': 'Тест',
       'nav.progress': 'Прогресс',
+      'nav.plan': 'Күнделікті жоспар',
       'nav.section.account': 'Аккаунт',
       'nav.profile': 'Профиль',
       'nav.about': 'Сайт туралы',
@@ -50,6 +51,8 @@
       'topbar.profile.sub': 'Аккаунт баптаулары',
       'topbar.about.title': 'Сайт туралы',
       'topbar.about.sub': 'BilimAI қалай жұмыс істейді',
+      'topbar.plan.title': 'Күнделікті оқу жоспары',
+      'topbar.plan.sub': 'Күніңді жоспарла, мақсатыңа жақында',
 
       'footer.note': 'Оқуға арналған ақылды көмекші',
 
@@ -73,7 +76,7 @@
       'dashboard.action.quiz.title': 'Білімді тексер',
       'dashboard.action.quiz.text': 'Бес сұрақ — нәтижесі бірден сақталады',
       'dashboard.action.profile.title': 'Профильді толықтыр',
-      'dashboard.action.profile.text': 'Сынып, мектеп, қала туралы жаз',
+      'dashboard.action.profile.text': 'Сыныбың мен оқу мақсатыңды ретте',
       'dashboard.row.quiz': 'Тест тапсырылды',
       'dashboard.row.notes': 'Конспект жасалды',
 
@@ -251,7 +254,7 @@
       'auth.strength.4': 'Мықты',
       'auth.password.hint': 'Кемінде 6 таңба',
       'auth.show.password': 'Құпиясөзді көрсету',
-      'auth.footnote': 'Деректерің қауіпсіз дерекқорда сақталады. Мектеп пен сыныпты кейін профилде толтырасың.',
+      'auth.footnote': 'Деректерің қауіпсіз дерекқорда сақталады. Сыныбыңды профильден 5–11 аралығынан таңдай аласың.',
       'auth.login.eyebrow': 'ҚОШ КЕЛДІҢ!',
       'auth.register.eyebrow': 'БАСТАУ',
       'auth.login.email': 'Email немесе логин',
@@ -309,7 +312,7 @@
       'landing.faq.eyebrow': 'СҰРАҚТАР',
       'landing.faq.title': 'Жиі қойылатын сұрақтар',
       'landing.faq.q4': 'Тіркелуге не керек?',
-      'landing.faq.a4': 'Аты-жөні, email және құпиясөз. Мектеп, сынып, қаланы кейін профиліңде толтыра аласың.'
+      'landing.faq.a4': 'Аты-жөні, email және құпиясөз. Сыныбыңды 5–11 аралығынан профильде таңдай аласың.'
     },
 
     /* ============================================================ RU */
@@ -328,6 +331,7 @@
       'nav.notes': 'Умный конспект',
       'nav.quiz': 'Тест',
       'nav.progress': 'Прогресс',
+      'nav.plan': 'План на день',
       'nav.section.account': 'Аккаунт',
       'nav.profile': 'Профиль',
       'nav.about': 'О сайте',
@@ -346,6 +350,8 @@
       'topbar.profile.sub': 'Настройки аккаунта',
       'topbar.about.title': 'О сайте',
       'topbar.about.sub': 'Как работает BilimAI',
+      'topbar.plan.title': 'План учёбы на день',
+      'topbar.plan.sub': 'Планируй день и двигайся к цели',
 
       'footer.note': 'Умный помощник для учёбы',
 
@@ -368,7 +374,7 @@
       'dashboard.action.quiz.title': 'Проверь знания',
       'dashboard.action.quiz.text': 'Пять вопросов — результат сразу сохраняется',
       'dashboard.action.profile.title': 'Заполни профиль',
-      'dashboard.action.profile.text': 'Класс, школа, город',
+      'dashboard.action.profile.text': 'Выбери класс и учебную цель',
       'dashboard.row.quiz': 'Тест пройден',
       'dashboard.row.notes': 'Конспект создан',
 
@@ -597,7 +603,7 @@
       'landing.faq.eyebrow': 'ВОПРОСЫ',
       'landing.faq.title': 'Частые вопросы',
       'landing.faq.q4': 'Что нужно для регистрации?',
-      'landing.faq.a4': 'Имя, email и пароль. Школу, класс и город заполнить позже в профиле.'
+      'landing.faq.a4': 'Имя, email и пароль. Класс можно выбрать в профиле — от 5 до 11.'
     },
 
     /* ============================================================ EN */
@@ -616,6 +622,7 @@
       'nav.notes': 'Smart notes',
       'nav.quiz': 'Quiz',
       'nav.progress': 'Progress',
+      'nav.plan': 'Daily plan',
       'nav.section.account': 'Account',
       'nav.profile': 'Profile',
       'nav.about': 'About',
@@ -634,6 +641,8 @@
       'topbar.profile.sub': 'Account settings',
       'topbar.about.title': 'About',
       'topbar.about.sub': 'How BilimAI works',
+      'topbar.plan.title': 'Daily study plan',
+      'topbar.plan.sub': 'Plan your day and move toward your goal',
 
       'footer.note': 'A smart study companion',
 
@@ -656,7 +665,7 @@
       'dashboard.action.quiz.title': 'Check knowledge',
       'dashboard.action.quiz.text': 'Five questions — saved instantly',
       'dashboard.action.profile.title': 'Complete your profile',
-      'dashboard.action.profile.text': 'Grade, school, city',
+      'dashboard.action.profile.text': 'Set your grade and study goals',
       'dashboard.row.quiz': 'Quiz completed',
       'dashboard.row.notes': 'Notes created',
 
@@ -885,7 +894,7 @@
       'landing.faq.eyebrow': 'FAQ',
       'landing.faq.title': 'Frequently asked questions',
       'landing.faq.q4': 'What do you need to sign up?',
-      'landing.faq.a4': 'Name, email and password. School, grade and city can be filled in later in your profile.'
+      'landing.faq.a4': 'Name, email and password. Choose a grade from 5 to 11 in your profile.'
     }
   };
 

@@ -55,7 +55,9 @@
     clearProgress: () => request('/api/progress', { method: 'DELETE' }),
     noteCreated: () => request('/api/notes/created', { method: 'POST' }),
     generateNotes: (body) => request('/api/ai/notes', { method: 'POST', body }),
-    generateQuiz: (body) => request('/api/ai/quiz', { method: 'POST', body })
+    generateQuiz: (body) => request('/api/ai/quiz', { method: 'POST', body }),
+    getPlan: (date) => request(`/api/plan?date=${encodeURIComponent(date)}`),
+    savePlan: (date, tasks) => request(`/api/plan?date=${encodeURIComponent(date)}`, { method: 'PUT', body: { tasks } })
   };
 
   /* --------------------------------------------------------- көмекші */
@@ -164,6 +166,7 @@
     { key: 'notes', href: '/notes', icon: 'notes', label: 'nav.notes' },
     { key: 'quiz', href: '/quiz', icon: 'quiz', label: 'nav.quiz' },
     { key: 'explain', href: '/explain', icon: 'notes', label: 'Түсіндіру' },
+    { key: 'plan', href: '/plan', icon: 'clock', label: 'nav.plan' },
     { key: 'progress', href: '/progress', icon: 'chart', label: 'nav.progress' }
   ];
 
