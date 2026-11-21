@@ -6,8 +6,9 @@
  *   API.*        — сервермен сөйлесу
  *   Shell.init() — сессияны тексеру, sidebar/topbar құру, тілді қосу
  *
- * Ереже: тіркелмеген қолданушы кез келген бетті ашса — бірден login.html.
- *        Лендинг (/) — қоғамдық. Тіркелген қолданушы login/register ашса —
+ * Ереже: тіркелмеген қолданушы қорғалған бетті ашса — бірден login.html.
+ *        Лендинг (/) және ортақ тапсырманың орындау сілтемесі — қоғамдық.
+ *        Тіркелген қолданушы login/register ашса —
  *        бірден dashboard.html.
  */
 
@@ -57,7 +58,11 @@
     generateNotes: (body) => request('/api/ai/notes', { method: 'POST', body }),
     generateQuiz: (body) => request('/api/ai/quiz', { method: 'POST', body }),
     getPlan: (date) => request(`/api/plan?date=${encodeURIComponent(date)}`),
-    savePlan: (date, tasks) => request(`/api/plan?date=${encodeURIComponent(date)}`, { method: 'PUT', body: { tasks } })
+    savePlan: (date, tasks) => request(`/api/plan?date=${encodeURIComponent(date)}`, { method: 'PUT', body: { tasks } }),
+    createActivity: (body) => request('/api/activities', { method: 'POST', body }),
+    getActivity: (id) => request(`/api/activities/${encodeURIComponent(id)}`),
+    getActivityResults: (id) => request(`/api/activities/${encodeURIComponent(id)}/results`),
+    submitActivity: (id, body) => request(`/api/activities/${encodeURIComponent(id)}`, { method: 'POST', body })
   };
 
   /* --------------------------------------------------------- көмекші */
@@ -168,7 +173,8 @@
     { key: 'explain', href: '/explain', icon: 'notes', label: 'Түсіндіру' },
     { key: 'plan', href: '/plan', icon: 'clock', label: 'nav.plan' },
     { key: 'progress', href: '/progress', icon: 'chart', label: 'nav.progress' },
-    { key: 'achievements', href: '/achievements', icon: 'star', label: 'nav.achievements' }
+    { key: 'achievements', href: '/achievements', icon: 'star', label: 'nav.achievements' },
+    { key: 'activities', href: '/activities', icon: 'send', label: 'nav.activities' }
   ];
 
   const Shell = {

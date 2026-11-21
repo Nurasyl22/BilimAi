@@ -42,12 +42,12 @@ const PUBLIC_URL = String(
 
 /** Сессиясыз ашылатын беттер. */
 const PAGE_FILES = new Map([
-  ['/about', 'about.html'], ['/achievements', 'achievements.html'], ['/dashboard', 'dashboard.html'], ['/index', 'index.html'],
+  ['/about', 'about.html'], ['/achievements', 'achievements.html'], ['/activities', 'activities.html'], ['/dashboard', 'dashboard.html'], ['/index', 'index.html'],
   ['/login', 'login.html'], ['/notes', 'notes.html'], ['/profile', 'profile.html'], ['/plan', 'plan.html'],
   ['/progress', 'progress.html'], ['/quiz', 'quiz.html'], ['/register', 'register.html'],
   ['/tutor', 'tutor.html'], ['/explain', 'explain.html']
 ]);
-const PUBLIC_PAGES = new Set(['/login', '/register', '/index', '/', '/login.html', '/register.html', '/index.html']);
+const PUBLIC_PAGES = new Set(['/login', '/register', '/index', '/activities', '/', '/login.html', '/register.html', '/index.html']);
 
 /** Кірген қолданушыны кіру бетінен қайда жібереміз. */
 const HOME_PAGE = '/dashboard';
@@ -270,7 +270,7 @@ async function requestHandler(req, res) {
 
   // кірген қолданушыны кіру/тіркелу экрандарынан ұстап қаламыз;
   // лендингке де рұқсат бар — қалауы бойынша қарап шыға алады
-  if (normalizedPath !== LANDING_PAGE && PUBLIC_PAGES.has(normalizedPath)) {
+  if (normalizedPath !== LANDING_PAGE && normalizedPath !== '/activities' && PUBLIC_PAGES.has(normalizedPath)) {
     redirect(res, HOME_PAGE);
     return;
   }

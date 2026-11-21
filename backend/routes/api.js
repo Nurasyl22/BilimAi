@@ -89,6 +89,92 @@ async function handleApi(req, res, url) {
   const method = req.method || 'GET';
   const db = loadDb();
 
+  if (pathname === '/api/activities' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, 'Тапсырма жасау үшін BilimAI аккаунтыңа кір. Орындаушыларға тіркелудің қажеті жоқ.');
+    const body = await readBody(req);
+    const title = String(body.title || '').trim().slice(0, 100);
+    const type = body.type === 'cards' ? 'cards' : body.type === 'quiz' ? 'quiz' : '';
+    if (title.length < 3) return sendError(res, 400, 'Тапсырма атауы кемінде 3 таңба болсын.');
+    if (!type || !Array.isArray(body.items)) return sendError(res, 400, 'Тапсырма түрі немесе мазмұны жарамсыз.');
+    if (Object.values(db.activities || {}).filter((activity) => activity.creatorId === found.user.id).length >= 100) return sendError(res, 429, 'Бір аккаунт 100 ортақ тапсырмаға дейін жасай алады.');
+    const limit = type === 'quiz' ? 25 : 40;
+    if (body.items.length < 1 || body.items.length > limit) return sendError(res, 400, `Тапсырмада 1–${limit} элемент болуы керек.`);
+    const items = [];
+    for (const raw of body.items) {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return sendError(res, 400, 'Тапсырма элементінің пішімі қате.');
+      const prompt = String((type === 'cards' ? raw.front : raw.question) || '').trim().slice(0, 500);
+      const answer = String((type === 'cards' ? raw.back : '') || '').trim().slice(0, 800);
+      if (!prompt) return sendError(res, 400, 'Бос сұрақ немесе карточка бар.');
+      if (type === 'cards') {
+        if (!answer) return sendError(res, 400, 'Әр карточкаға жауап жаз.');
+        items.push({ front: prompt, back: answer });
+      } else {
+        const options = Array.isArray(raw.options) ? raw.options.map((option) => String(option).trim().slice(0, 300)).slice(0, 5) : [];
+        const correct = Number(raw.correct);
+        if (options.length < 2 || options.some((option) => !option) || !Number.isInteger(correct) || correct < 0 || correct >= options.length) return sendError(res, 400, 'Әр тест сұрағына кемінде 2 нұсқа және дұрыс жауап таңда.');
+        items.push({ question: prompt, options, correct });
+      }
+    }
+    if (!db.activities) db.activities = {};
+    let id;
+    do { id = crypto.randomBytes(9).toString('base64url'); } while (db.activities[id]);
+    db.activities[id] = { id, creatorId: found.user.id, title, type, items, createdAt: new Date().toISOString(), submissions: [] };
+    await saveDb();
+    return sendJson(res, 201, { ok: true, id, url: `/activities?id=${encodeURIComponent(id)}` });
+  }
+
+  const activityMatch = pathname.match(/^\/api\/activities\/([A-Za-z0-9_-]{12})$/);
+  const activityResultsMatch = pathname.match(/^\/api\/activities\/([A-Za-z0-9_-]{12})\/results$/);
+  if (activityResultsMatch && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const activity = db.activities && db.activities[activityResultsMatch[1]];
+    if (!activity) return sendError(res, 404, 'Бұл тапсырма табылмады.');
+    if (activity.creatorId !== found.user.id) return sendError(res, 403, 'Бұл тапсырманың нәтижесін тек автор көре алады.');
+    return sendJson(res, 200, { ok: true, results: (activity.submissions || []).slice(-100).reverse() });
+  }
+
+  if (activityMatch && method === 'GET') {
+    const activity = db.activities && db.activities[activityMatch[1]];
+    if (!activity) return sendError(res, 404, 'Бұл тапсырма табылмады немесе сілтеме қате.');
+    const submissions = Array.isArray(activity.submissions) ? activity.submissions : [];
+    const scores = submissions.map((result) => Number(result.percent)).filter(Number.isFinite);
+    const items = activity.type === 'quiz'
+      ? activity.items.map(({ question, options }) => ({ question, options }))
+      : activity.items.map(({ front, back }) => ({ front, back }));
+    return sendJson(res, 200, {
+      ok: true,
+      activity: { id: activity.id, title: activity.title, type: activity.type, items, createdAt: activity.createdAt },
+      stats: { completions: submissions.length, average: scores.length ? Math.round(scores.reduce((sum, value) => sum + value, 0) / scores.length) : 0 }
+    });
+  }
+
+  if (activityMatch && method === 'POST') {
+    const activity = db.activities && db.activities[activityMatch[1]];
+    if (!activity) return sendError(res, 404, 'Бұл тапсырма табылмады немесе сілтеме қате.');
+    const body = await readBody(req);
+    const name = String(body.name || '').trim().slice(0, 32) || 'Қонақ';
+    if (!Array.isArray(body.answers) || body.answers.length !== activity.items.length) return sendError(res, 400, 'Барлық тапсырманы аяқта.');
+    let correct = 0;
+    if (activity.type === 'quiz') {
+      for (let index = 0; index < activity.items.length; index += 1) {
+        const answer = Number(body.answers[index]);
+        if (!Number.isInteger(answer) || answer < 0 || answer >= activity.items[index].options.length) return sendError(res, 400, 'Әр сұраққа бір жауап таңда.');
+        if (answer === activity.items[index].correct) correct += 1;
+      }
+    } else {
+      correct = body.answers.filter((answer) => answer === true).length;
+    }
+    if (!db.activities[activity.id].submissions) db.activities[activity.id].submissions = [];
+    const submissions = db.activities[activity.id].submissions;
+    if (submissions.length >= 1000) return sendError(res, 429, 'Бұл тапсырманың жауап саны шегіне жетті.');
+    const percent = Math.round((correct / activity.items.length) * 100);
+    submissions.push({ name, percent, correct, total: activity.items.length, createdAt: new Date().toISOString() });
+    await saveDb();
+    return sendJson(res, 201, { ok: true, result: { name, percent, correct, total: activity.items.length } });
+  }
+
   /* ------------------------------------------------ auth: register */
   if (pathname === '/api/auth/register' && method === 'POST') {
     const body = await readBody(req);
