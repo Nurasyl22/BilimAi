@@ -37,6 +37,7 @@ function emptyDb() {
     progress: {},
     plans: {},
     activities: {},
+    activityDailyAttempts: { date: '', devices: {}, names: {} },
     chats: {},
     meta: { createdAt: new Date().toISOString(), version: 2 }
   };
@@ -53,6 +54,9 @@ function normalize(db) {
     progress: safe.progress && typeof safe.progress === 'object' ? safe.progress : {},
     plans: safe.plans && typeof safe.plans === 'object' ? safe.plans : {},
     activities: safe.activities && typeof safe.activities === 'object' ? safe.activities : {},
+    activityDailyAttempts: safe.activityDailyAttempts && typeof safe.activityDailyAttempts === 'object'
+      ? { date: String(safe.activityDailyAttempts.date || ''), devices: safe.activityDailyAttempts.devices && typeof safe.activityDailyAttempts.devices === 'object' ? safe.activityDailyAttempts.devices : {}, names: safe.activityDailyAttempts.names && typeof safe.activityDailyAttempts.names === 'object' ? safe.activityDailyAttempts.names : {} }
+      : base.activityDailyAttempts,
     chats: safe.chats && typeof safe.chats === 'object' ? safe.chats : {},
     meta: safe.meta && typeof safe.meta === 'object' ? { ...base.meta, ...safe.meta } : base.meta
   };

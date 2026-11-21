@@ -234,6 +234,13 @@ async function handleApi(req, res, url) {
     if (!/^[0-9a-f-]{36}$/i.test(deviceId)) return sendError(res, 400, 'Құрылғы сәйкестендіргіші жарамсыз. Бетті жаңартып көр.');
     const nameKey = (value) => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('kk');
     const deviceHash = crypto.createHash('sha256').update(deviceId).digest('hex');
+    const todayParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).reduce((parts, part) => ({ ...parts, [part.type]: part.value }), {});
+    const today = `${todayParts.year}-${todayParts.month}-${todayParts.day}`;
+    if (!db.activityDailyAttempts || db.activityDailyAttempts.date !== today) db.activityDailyAttempts = { date: today, devices: {}, names: {} };
+    const dailyAttempts = db.activityDailyAttempts;
+    const dailyLimit = 5;
+    if ((Number(dailyAttempts.devices[deviceHash]) || 0) >= dailyLimit) return sendError(res, 429, `Бір құрылғыдан күніне ең көбі ${dailyLimit} ортақ тапсырма орындауға болады. Ертең қайталап көр.`);
+    if ((Number(dailyAttempts.names[nameKey(name)]) || 0) >= dailyLimit) return sendError(res, 429, `Бір атпен күніне ең көбі ${dailyLimit} ортақ тапсырма орындауға болады. Ертең қайталап көр.`);
     const existing = Array.isArray(activity.submissions) ? activity.submissions : [];
     const attemptedDevices = Array.isArray(activity.attemptedDevices) ? activity.attemptedDevices : existing.map((result) => result.deviceHash).filter(Boolean);
     const attemptedNames = Array.isArray(activity.attemptedNames) ? activity.attemptedNames : existing.map((result) => nameKey(result.name));
@@ -260,6 +267,8 @@ async function handleApi(req, res, url) {
     const submissions = db.activities[activity.id].submissions;
     if (submissions.length >= 1000) return sendError(res, 429, 'Бұл тапсырманың жауап саны шегіне жетті.');
     const percent = Math.round((correct / activity.items.length) * 100);
+    dailyAttempts.devices[deviceHash] = (Number(dailyAttempts.devices[deviceHash]) || 0) + 1;
+    dailyAttempts.names[nameKey(name)] = (Number(dailyAttempts.names[nameKey(name)]) || 0) + 1;
     activity.attemptedDevices = [...attemptedDevices, deviceHash];
     activity.attemptedNames = [...attemptedNames, nameKey(name)];
     submissions.push({ id: crypto.randomUUID(), name, percent, correct, total: activity.items.length, deviceHash, createdAt: new Date().toISOString() });
