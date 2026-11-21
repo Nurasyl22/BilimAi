@@ -5,6 +5,7 @@
   const typeButtons = [...document.querySelectorAll('.activity-type-switch button')];
   let type = 'quiz';
   let publicActivity = null;
+  let myActivities = [];
   let currentCard = 0;
   let cardFlipped = false;
   let cardMarks = [];
@@ -78,6 +79,7 @@
 
   function renderMyActivities(activities) {
     const list = $('myActivitiesList');
+    myActivities = activities;
     if (!activities.length) {
       list.innerHTML = '<div class="my-activities-empty"><span>✦</span><strong>Әзірге тапсырма жасамадың</strong><p>Алғашқы тестіңді немесе карточка жинағыңды құрастыр. Жасағандарың осы тізімде сақталады.</p></div>';
       return;
@@ -86,7 +88,7 @@
       const url = `/activities?id=${encodeURIComponent(activity.id)}`;
       const typeLabel = activity.type === 'cards' ? 'Карточкалар' : 'Тест';
       const date = new Date(activity.createdAt).toLocaleDateString();
-      return `<article class="my-activity-item" data-id="${safe(activity.id)}"><a class="my-activity-main" href="${url}"><span class="my-activity-icon">${activity.type === 'cards' ? '🗂️' : '✍️'}</span><span><strong>${safe(activity.title)}</strong><small>${typeLabel} · ${activity.itemsCount} тапсырма · ${date}</small></span></a><div class="my-activity-stats"><span><strong>${activity.completions}</strong> орындады</span><span>орташа <strong>${activity.average}%</strong></span></div><div class="my-activity-actions"><a class="btn" href="${url}">Ашу ↗</a><button class="btn" type="button" data-copy="${url}">Сілтемені көшіру</button></div></article>`;
+      return `<article class="my-activity-item" data-id="${safe(activity.id)}"><button class="my-activity-main" type="button" data-open-activity="${safe(activity.id)}"><span class="my-activity-icon">${activity.type === 'cards' ? '🗂️' : '✍️'}</span><span><strong>${safe(activity.title)}</strong><small>${typeLabel} · ${activity.itemsCount} тапсырма · ${date}</small></span><span class="my-activity-chevron">Толығырақ →</span></button><div class="my-activity-stats"><span><strong>${activity.completions}</strong> орындады</span><span>орташа <strong>${activity.average}%</strong></span></div><div class="my-activity-actions"><button class="btn" type="button" data-copy="${url}">Сілтемені көшіру</button></div></article>`;
     }).join('');
   }
 
@@ -99,6 +101,23 @@
     } catch (err) {
       list.innerHTML = `<div class="my-activities-empty"><strong>Тапсырмалар жүктелмеді</strong><p>${safe(err.message)}</p><button class="btn" type="button" id="retryMyActivities">Қайта жүктеу</button></div>`;
       $('retryMyActivities')?.addEventListener('click', loadMyActivities);
+    }
+  }
+
+  async function showActivityDetails(id) {
+    const activity = myActivities.find((item) => item.id === id);
+    if (!activity) return;
+    const dialog = $('myActivityDialog');
+    const content = $('myActivityDialogContent');
+    content.innerHTML = '<div class="activity-loading">Нәтижелер жүктеліп жатыр…</div>';
+    dialog.showModal();
+    try {
+      const [{ results }, { stats }] = await Promise.all([API.getActivityResults(id), API.getActivity(id)]);
+      const rows = results.length ? results.map((result) => `<article class="dialog-result-row"><span class="dialog-result-avatar">${safe(String(result.name).trim().slice(0, 1).toUpperCase())}</span><span class="dialog-result-person"><strong>${safe(result.name)}</strong><small>${new Date(result.createdAt).toLocaleString()}</small></span><span class="dialog-result-score"><strong>${result.percent}%</strong><small>${result.correct}/${result.total} дұрыс</small></span></article>`).join('') : '<div class="my-activities-empty"><span>✦</span><strong>Әзірге ешкім орындаған жоқ</strong><p>Орындау сілтемесін бөліссең, келген нәтижелер осында көрінеді.</p></div>';
+      const url = new URL(`/activities?id=${encodeURIComponent(id)}`, location.origin).href;
+      content.innerHTML = `<h2 id="myActivityDialogTitle">${safe(activity.title)}</h2><p class="detail-dialog-subtitle">${activity.type === 'cards' ? 'Карточкалар жинағы' : 'Ортақ тест'} · ${activity.itemsCount} тапсырма</p><div class="dialog-result-summary"><div><strong>${stats.completions}</strong><small>орындаған адам</small></div><div><strong>${stats.average}%</strong><small>орташа нәтиже</small></div><div><strong>${results.length}</strong><small>жіберілген жұмыс</small></div></div><div class="dialog-section-head"><strong>Орындағандар</strong><span>${results.length} нәтиже</span></div><div class="dialog-results-list">${rows}</div><div class="detail-dialog-actions"><button class="btn btn-primary" type="button" data-dialog-copy="${safe(url)}">Сілтемені көшіру</button><a class="btn" href="${safe(`/activities?id=${encodeURIComponent(id)}`)}" target="_blank" rel="noopener">Тапсырманы ашу ↗</a></div>`;
+    } catch (err) {
+      content.innerHTML = `<div class="my-activities-empty"><strong>Нәтижелерді жүктеу мүмкін болмады</strong><p>${safe(err.message)}</p></div>`;
     }
   }
 
@@ -209,13 +228,22 @@
   $('refreshMyActivities').addEventListener('click', loadMyActivities);
   $('myActivitiesList').addEventListener('click', async (event) => {
     const button = event.target.closest('[data-copy]');
-    if (!button) return;
-    const fullUrl = new URL(button.dataset.copy, location.origin).href;
-    try {
-      await navigator.clipboard.writeText(fullUrl);
-      button.textContent = 'Көшірілді ✓';
-      setTimeout(() => { button.textContent = 'Сілтемені көшіру'; }, 1800);
-    } catch { button.textContent = 'Көшіру мүмкін болмады'; }
+    if (button) {
+      const fullUrl = new URL(button.dataset.copy, location.origin).href;
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        button.textContent = 'Көшірілді ✓';
+        setTimeout(() => { button.textContent = 'Сілтемені көшіру'; }, 1800);
+      } catch { button.textContent = 'Көшіру мүмкін болмады'; }
+      return;
+    }
+    const open = event.target.closest('[data-open-activity]');
+    if (open) showActivityDetails(open.dataset.openActivity);
+  });
+  $('myActivityDialog').addEventListener('click', (event) => {
+    if (event.target === $('myActivityDialog') || event.target.closest('[data-close-dialog]')) $('myActivityDialog').close();
+    const copy = event.target.closest('[data-dialog-copy]');
+    if (copy) navigator.clipboard.writeText(copy.dataset.dialogCopy).then(() => { copy.textContent = 'Көшірілді ✓'; }).catch(() => { copy.textContent = 'Көшіру мүмкін болмады'; });
   });
   $('copyActivityLink').addEventListener('click', async () => {
     try {

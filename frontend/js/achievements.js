@@ -60,14 +60,24 @@
     $('achievementGrid').innerHTML = visible.length ? visible.map((item) => {
       const shown = item.category === 'average' ? Math.min(item.current, item.target) : Math.min(item.current, item.target);
       const percent = Math.round(item.ratio * 100);
-      return `<article class="achievement-card${item.earned ? ' is-earned' : ''}">
+      return `<article class="achievement-card${item.earned ? ' is-earned' : ''}" data-achievement-id="${item.id}">
         <div class="achievement-card-top"><span class="achievement-icon">${icons[item.category]}</span><span class="achievement-state">${item.earned ? 'АШЫЛДЫ ✓' : item.gate ? `ШАРТ: ${safe(item.gate)}` : `${percent}%`}</span></div>
-        <h3>${safe(item.title)}</h3><p>${safe(item.description)}</p>
+        <h3><button class="achievement-title-button" type="button">${safe(item.title)}</button></h3><p>${safe(item.description)}</p>
         <div class="achievement-progress-label"><span>${item.category === 'average' ? 'Орташа нәтиже' : 'Прогресс'}</span><strong>${item.category === 'average' ? `${shown}%` : `${Math.min(item.current, item.target)} / ${item.target}`}</strong></div>
         <div class="achievement-progress"><i style="width:${percent}%"></i></div>
         ${item.earned ? '<a class="achievement-action" href="/quiz">Тағы бір тест тапсыр →</a>' : `<a class="achievement-action" href="${item.category === 'notes' ? '/notes' : item.category === 'streak' || item.category === 'points' ? '/plan' : '/quiz'}">${item.category === 'notes' ? 'Конспект жасау →' : item.category === 'streak' || item.category === 'points' ? 'Жоспарлау →' : 'Білімді тексер →'}</a>`}
       </article>`;
     }).join('') : '<div class="achievement-no-results">Іздеу шартына сай жетістік табылмады.</div>';
+  }
+
+  function showDetails(item) {
+    if (!item) return;
+    const label = item.category === 'average' ? `${item.current}% / ${item.target}%` : `${Math.min(item.current, item.target)} / ${item.target}`;
+    const action = item.category === 'notes' ? ['/notes', 'Конспект жасау'] : item.category === 'streak' || item.category === 'points' ? ['/plan', 'Күн жоспарын ашу'] : ['/quiz', 'Тест тапсыру'];
+    const progress = Math.round(item.ratio * 100);
+    const testGate = item.minTests ? `<p class="achievement-gate">Қажет: кемінде ${item.minTests} тест · қазір ${UiKit.quizCount(Shell.progress)} тест.</p>` : '';
+    $('achievementDialogContent').innerHTML = `<div class="achievement-dialog-title"><span>${icons[item.category]}</span><div><span class="plan-kicker">${item.earned ? 'ҚҰТТЫҚТАЙМЫЗ · АШЫЛДЫ' : 'КЕЛЕСІ БЕЛЕС'}</span><h2 id="achievementDialogTitle">${UiKit.escapeHtml(item.title)}</h2></div></div><p class="detail-dialog-subtitle">${UiKit.escapeHtml(item.description)}</p><section class="achievement-condition"><strong>Шарты</strong><p>${UiKit.escapeHtml(item.description)}</p>${testGate}</section><div class="dialog-progress-summary"><div><span>Сенің нәтижең</span><strong>${label}</strong></div><span>${progress}%</span></div><div class="achievement-progress"><i style="width:${progress}%"></i></div><div class="achievement-how"><strong>${item.earned ? 'Осылай жалғастыр' : 'Қалай жетуге болады?'}</strong><p>${item.earned ? 'Бұл жетістік сенің аккаунтыңда ашылды. Келесі белеске бағыт ал.' : item.minTests ? `Кемінде ${item.minTests} тест тапсыр. Содан кейін орташа нәтижеңді ${item.target}%-дан жоғары ұста.` : item.category === 'streak' ? 'Күнделікті оқу жоспарын ашып, күн сайын бір тапсырманы орындап белгіле.' : item.category === 'notes' ? 'Кез келген тақырыпқа конспект жаса. Әр дайын конспект есепке қосылады.' : item.category === 'subjects' ? 'Әртүрлі пәндерді таңдап, тесттерін орында.' : item.category === 'points' ? 'Тесттерді орындап, дұрыс жауаптар арқылы ұпай жина.' : 'Тақырып таңдап, тестті аяқта. Нәтижең орташа ұпайға автоматты түрде қосылады.'}</p></div><div class="detail-dialog-actions"><a class="btn btn-primary" href="${action[0]}">${action[1]} →</a><button class="btn" type="button" data-close-dialog>Жабу</button></div>`;
+    $('achievementDialog').showModal();
   }
 
   function apply(progress) {
@@ -91,6 +101,14 @@
     render();
   }));
   $('achievementSearch').addEventListener('input', render);
+  $('achievementGrid').addEventListener('click', (event) => {
+    if (event.target.closest('a')) return;
+    const card = event.target.closest('[data-achievement-id]');
+    if (card) showDetails(records.find((item) => item.id === card.dataset.achievementId));
+  });
+  $('achievementDialog').addEventListener('click', (event) => {
+    if (event.target === $('achievementDialog') || event.target.closest('[data-close-dialog]')) $('achievementDialog').close();
+  });
 
   (async function boot() {
     const session = await Shell.init('achievements');
