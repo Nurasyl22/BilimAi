@@ -67,6 +67,7 @@
 
   function changeType(next) {
     type = next;
+    $('activityAiPanel').hidden = next !== 'quiz';
     typeButtons.forEach((button) => button.classList.toggle('active', button.dataset.type === next));
     $('activityBuilderList').replaceChildren();
     blankItem();
@@ -85,6 +86,52 @@
         correct: Number(row.querySelector('.activity-options input[type="radio"]:checked')?.value)
       };
     });
+  }
+
+  async function generateAiQuiz() {
+    const topic = $('aiQuizTopic').value.trim();
+    if (!topic) {
+      $('aiQuizTopic').focus();
+      return status('activityAiMessage', 'Алдымен тесттің тақырыбын жаз.', 'error');
+    }
+    const existing = collectItems();
+    const hasContent = existing.some((item) => type === 'quiz' ? item.question || item.options.some(Boolean) : false);
+    if (hasContent && !window.confirm('Қазіргі сұрақтарды AI жасаған сұрақтармен алмастырайын ба?')) return;
+
+    const button = $('generateAiQuiz');
+    button.disabled = true;
+    button.innerHTML = '<span class="ai-loading-dot">✦</span> AI сұрақ құрастырып жатыр…';
+    status('activityAiMessage', 'Тақырыпқа сай сұрақтар дайындалып жатыр. Бірнеше секунд күте тұр.', '');
+    try {
+      const data = await API.generateQuiz({
+        topic,
+        subject: $('aiQuizSubject').value,
+        grade: Number($('aiQuizGrade').value),
+        count: Number($('aiQuizCount').value),
+        lang: I18n.lang
+      });
+      const questions = Array.isArray(data.questions) ? data.questions : [];
+      if (!questions.length) throw new Error('AI жарамды сұрақ қайтармады. Қайталап көр.');
+      $('activityBuilderList').replaceChildren();
+      questions.forEach((question) => {
+        blankItem();
+        const row = $('activityBuilderList').lastElementChild;
+        row.querySelector('.activity-question').value = question.q || '';
+        const options = [...row.querySelectorAll('.activity-options .input')];
+        options.forEach((input, index) => { input.value = question.options && question.options[index] || ''; });
+        const correct = row.querySelector(`.activity-options input[type="radio"][value="${Number(question.correct) || 0}"]`);
+        if (correct) correct.checked = true;
+      });
+      renumber();
+      if (!$('activityTitle').value.trim()) $('activityTitle').value = `${$('aiQuizSubject').value} · ${topic}`.slice(0, 100);
+      status('activityAiMessage', `${questions.length} сұрақ дайын. Дұрыс жауаптарды тексеріп, қажет болса өңде.`, 'ok');
+      $('activityBuilderList').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+      status('activityAiMessage', err.message || 'AI тест жасай алмады. Қайталап көр.', 'error');
+    } finally {
+      button.disabled = false;
+      button.innerHTML = '<span>✦</span> AI арқылы жасау';
+    }
   }
 
   async function loadOwnerStats(id) {
@@ -252,6 +299,7 @@
 
   typeButtons.forEach((button) => button.addEventListener('click', () => changeType(button.dataset.type)));
   $('addActivityItem').addEventListener('click', blankItem);
+  $('generateAiQuiz').addEventListener('click', generateAiQuiz);
   $('activityBuilder').addEventListener('submit', createActivity);
   $('refreshMyActivities').addEventListener('click', loadMyActivities);
   $('myActivitiesList').addEventListener('click', async (event) => {
