@@ -19,7 +19,7 @@ const aiSettings = require('../lib/ai-settings');
 const provider = require('../lib/ai-provider');
 const { sendJson, sendError, readBody } = require('../lib/utils');
 const { getSession, parseCookies, SESSION_COOKIE } = require('../lib/auth');
-const { loadDb, saveDb, getAiUsage, reserveAiUsage } = require('../lib/store');
+const { loadDb, saveDb, getAiUsage, reserveAiUsage, addAiUsage } = require('../lib/store');
 const { parseModelJson } = require('../lib/ai-json');
 
 const aiWindows = new Map();
@@ -101,10 +101,90 @@ async function reserveAiBudget(req, res, user, inputText, outputTokens) {
     else sendError(res, 429, 'Бүгінгі ортақ AI бюджеті аяқталды. Лимит ертең жаңарады.', { code: 'AI_DAILY_BUDGET' });
     return null;
   }
-  return { userKey, usage: reserved.usage, global: reserved.global, outputCount, finish };
+  return { userKey, usage: reserved.usage, global: reserved.global, outputCount, finish, date, inputCount };
 }
 
 /* ------------------------------------------------------------ көмекші */
+
+const MAX_JSON_ATTEMPTS = 2;
+
+function badJsonError(message, code) {
+  const err = new Error(message || 'Модель жауабы JSON форматына сай емес. Қайталап көріңіз.');
+  err.status = 502;
+  err.code = code || 'AI_BAD_JSON';
+  return err;
+}
+
+/**
+ * JSON қайтаратын AI шақыруы: жауап бұзылса (код қоршауы, түсініктеме,
+ * кесілу, жеткіліксіз элемент) тағы бір рет, қатаңырақ нұсқаумен сұрайды.
+ *
+ * `validate` — алынған объектіні тексереді; қанағаттандырмаса қате лақтырады.
+ */
+/**
+ * Қайта сұрау токені үшін бюджетке қосымша шығын жазады (ең жақсы тырысу).
+ * Есептеу сәтсіз болса сұранысты тоқтатпаймыз — бұл тек бухгалтерия.
+ */
+async function chargeRetry(reservation, messages, maxTokens) {
+  if (!reservation) return;
+  try {
+    const retryNote = ' Алдыңғы жауап JSON ретінде оқылмады. Енді тек бір жарамды JSON объектісін қайтар.';
+    const inputChars = messages.reduce((sum, m) => sum + String(m && m.content || '').length, 0) + retryNote.length;
+    const inputCount = Math.ceil(inputChars / 4);
+    const outputCount = Math.max(1, Math.min(8000, Number(maxTokens) || 1024));
+    const estimate = (inputCount * AI_INPUT_COST_PER_MILLION + outputCount * AI_OUTPUT_COST_PER_MILLION) / 1_000_000;
+    await addAiUsage({ date: reservation.date, userId: reservation.userKey, inputTokens: inputCount, outputTokens: outputCount, estimatedCostUsd: estimate });
+  } catch (err) {
+    console.error('AI retry usage record failed:', err && err.message);
+  }
+}
+
+async function chatJson(settings, messages, options) {
+  const attempts = Math.max(1, Math.min(3, Number(options.attempts) || MAX_JSON_ATTEMPTS));
+  let maxTokens = options.maxTokens;
+  let lastError = null;
+  let lastPartial = null;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const meta = {};
+    const list = attempt === 1
+      ? messages
+      : messages.concat([{
+          role: 'user',
+          content: 'Алдыңғы жауап JSON ретінде оқылмады. Енді тек бір жарамды JSON объектісін қайтар: '
+            + 'түсініктеме жоқ, ``` қоршауы жоқ, соңғы үтір жоқ, барлық тырнақша мен жақша жабылған.'
+        }]);
+    // Қайта сұрау — провайдерге тағы бір шақыру. Шығынын бюджетке жазамыз,
+    // әйтпесе лимит аз бағаланып, шынайы шығын есептен тыс қалады.
+    if (attempt > 1) await chargeRetry(options.reservation, messages, maxTokens);
+    let raw;
+    try {
+      raw = await provider.chat(settings, list, {
+        temperature: Number.isFinite(options.temperature) ? options.temperature : Math.min(settings.temperature, 0.4),
+        maxTokens,
+        jsonMode: true,
+        meta
+      });
+    } catch (err) {
+      // Желі/провайдер қатесі — қайталаудың мәні жоқ.
+      throw err;
+    }
+    try {
+      const data = parseModelJson(raw);
+      const value = options.validate ? options.validate(data, attempt) : data;
+      if (value === undefined) throw badJsonError();
+      return value;
+    } catch (err) {
+      lastError = err;
+      if (err.partial) lastPartial = err.partial;
+      // Жауап max_tokens шегіне жетіп кесілсе — келесі әрекетте шекті арттырамыз.
+      if (meta.finishReason === 'length') maxTokens = Math.min(8000, Math.round(maxTokens * 1.8));
+    }
+  }
+  // Толық нәтиже шықпаса да, қолда бар сұрақтарды қайтаруға болады —
+  // пайдаланушыға «JSON форматына сай емес» деген қате көрсетілмейді.
+  if (options.allowPartial && lastPartial) return lastPartial;
+  throw lastError || badJsonError();
+}
 
 function currentUser(req) {
   return getSession(parseCookies(req.headers.cookie || '')[SESSION_COOKIE]);
@@ -312,27 +392,30 @@ async function handleAiRoutes(req, res, url) {
     if (!reservation) return;
 
     try {
-      const raw = await provider.chat(settings, chatMessages([], prompt, lang), {
+      const note = await chatJson(settings, chatMessages([], prompt, lang), {
         temperature: Math.min(settings.temperature, 0.4),
-        maxTokens: settings.maxTokens
-      });
-      const data = parseModelJson(raw);
-      const terms = Array.isArray(data.terms)
-        ? data.terms
-            .map((t) => [String((t && t.term) || t && t[0] || ''), String((t && t.meaning) || t && t[1] || '')])
-            .filter((t) => t[0] && t[1])
-            .slice(0, 8)
-        : [];
-      return sendJson(res, 200, {
-        ok: true,
-        note: {
-          terms,
-          summary: String(data.summary || ''),
-          memory: String(data.memory || '')
+        maxTokens: settings.maxTokens,
+        reservation,
+        validate: (data) => {
+          const terms = Array.isArray(data.terms)
+            ? data.terms
+                .map((t) => [
+                  String((t && t.term) || (Array.isArray(t) && t[0]) || ''),
+                  String((t && t.meaning) || (Array.isArray(t) && t[1]) || '')
+                ])
+                .filter((t) => t[0] && t[1])
+                .slice(0, 8)
+            : [];
+          const summary = String(data.summary || '');
+          const memory = String(data.memory || '');
+          // Бос объект — модель талапты орындамады; қайталап сұраймыз.
+          if (!terms.length && !summary && !memory) throw badJsonError();
+          return { terms, summary, memory };
         }
       });
+      return sendJson(res, 200, { ok: true, note });
     } catch (err) {
-      return sendError(res, err.status || 502, err.message || 'AI қатесі');
+      return sendError(res, err.status || 502, err.message || 'AI қатесі', err.code ? { code: err.code } : undefined);
     } finally {
       reservation.finish();
     }
@@ -368,43 +451,48 @@ async function handleAiRoutes(req, res, url) {
       'Массивте дәл ' + count + ' сұрақ болсын; JSON ішінде түсініктеме қолданба; соңғы элементтен кейін үтір қойма.'
     ].join('\n');
 
-    const maxOutputTokens = Math.max(settings.maxTokens, count === 15 ? 3000 : 1200);
+    const maxOutputTokens = Math.max(settings.maxTokens, 400 + count * 240);
     const reservation = await reserveAiBudget(req, res, user, prompt, maxOutputTokens);
     if (!reservation) return;
 
     try {
-      const raw = await provider.chat(settings, chatMessages([], prompt, lang), {
+      const { questions } = await chatJson(settings, chatMessages([], prompt, lang), {
         temperature: Math.min(settings.temperature, 0.5),
-        maxTokens: Math.max(settings.maxTokens, count === 15 ? 3000 : 1200)
+        maxTokens: maxOutputTokens,
+        allowPartial: true,
+        reservation,
+        validate: (data) => {
+          const list = (Array.isArray(data.questions) ? data.questions : [])
+            .map((q) => {
+              const options = (Array.isArray(q && q.options) ? q.options : [])
+                .map((o) => String(o == null ? '' : o).trim())
+                .filter(Boolean)
+                .slice(0, 4);
+              const correct = Number(q && q.correct);
+              return {
+                q: String((q && (q.q || q.question || q.text)) || '').trim(),
+                options,
+                correct: Number.isInteger(correct) && correct >= 0 && correct < options.length ? correct : 0
+              };
+            })
+            .filter((q) => q.q && q.options.length >= 2)
+            .slice(0, count);
+          if (!list.length) {
+            throw badJsonError('Модель жарамды сұрақ қайтармады. Қайталап көріңіз.');
+          }
+          if (list.length < count) {
+            // Толық емес — бірақ қолда бар сұрақтарды жоғалтпаймыз.
+            const err = badJsonError(`AI ${count} сұрақтың орнына ${list.length} сұрақ құрды.`);
+            err.code = 'AI_INCOMPLETE_QUIZ';
+            err.partial = { questions: list };
+            throw err;
+          }
+          return { questions: list };
+        }
       });
-      const data = parseModelJson(raw);
-      const questions = (Array.isArray(data.questions) ? data.questions : [])
-        .map((q) => {
-          const options = Array.isArray(q && q.options) ? q.options.map((o) => String(o)).slice(0, 4) : [];
-          const correct = Number(q && q.correct);
-          return {
-            q: String((q && q.q) || ''),
-            options,
-            correct: Number.isInteger(correct) && correct >= 0 && correct < options.length ? correct : 0
-          };
-        })
-        .filter((q) => q.q && q.options.length === 4)
-        .slice(0, count);
-      if (!questions.length) {
-        const err = new Error('Модель жарамды сұрақ қайтармады. Қайталап көріңіз.');
-        err.status = 502;
-        err.code = 'AI_BAD_JSON';
-        throw err;
-      }
-      if (count === 15 && questions.length !== 15) {
-        const err = new Error(`AI 15 сұрақтың орнына ${questions.length} сұрақ құрды. Қайталап бастаңыз.`);
-        err.status = 502;
-        err.code = 'AI_INCOMPLETE_QUIZ';
-        throw err;
-      }
-      return sendJson(res, 200, { ok: true, questions });
+      return sendJson(res, 200, { ok: true, questions, requested: count, partial: questions.length < count });
     } catch (err) {
-      return sendError(res, err.status || 502, err.message || 'AI қатесі');
+      return sendError(res, err.status || 502, err.message || 'AI қатесі', err.code ? { code: err.code } : undefined);
     } finally {
       reservation.finish();
     }

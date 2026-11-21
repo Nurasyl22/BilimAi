@@ -123,12 +123,19 @@
         row.querySelector('.activity-question').value = question.q || '';
         const options = [...row.querySelectorAll('.activity-options .input')];
         options.forEach((input, index) => { input.value = question.options && question.options[index] || ''; });
-        const correct = row.querySelector(`.activity-options input[type="radio"][value="${Number(question.correct) || 0}"]`);
+        const correctIndex = Math.min(Math.max(Number(question.correct) || 0, 0), options.length - 1);
+        const correct = row.querySelector(`.activity-options input[type="radio"][value="${correctIndex}"]`);
         if (correct) correct.checked = true;
       });
       renumber();
       if (!$('activityTitle').value.trim()) $('activityTitle').value = `${$('aiQuizSubject').value} · ${topic}`.slice(0, 100);
-      status('activityAiMessage', `${questions.length} сұрақ дайын. Дұрыс жауаптарды тексеріп, қажет болса өңде.`, 'ok');
+      // Толық емес болса да сұрақтар жоғалмайды — автор жетпегенін өзі қосады.
+      const requested = Number(data.requested) || Number($('aiQuizCount').value) || questions.length;
+      if (questions.length < requested) {
+        status('activityAiMessage', `AI ${requested} сұрақтың орнына ${questions.length} сұрақ құрды. Қалғанын өзің қоса аласың.`, '');
+      } else {
+        status('activityAiMessage', `${questions.length} сұрақ дайын. Дұрыс жауаптарды тексеріп, қажет болса өңде.`, 'ok');
+      }
       $('activityBuilderList').scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (err) {
       status('activityAiMessage', err.message || 'AI тест жасай алмады. Қайталап көр.', 'error');

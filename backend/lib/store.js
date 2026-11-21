@@ -374,6 +374,37 @@ async function reserveAiUsage({ date, userId, inputTokens, outputTokens, estimat
   }
 }
 
+/**
+ * Қайта сұраудан кейінгі қосымша шығынды жазады.
+ *
+ * `requests` санағышы өспейді — қолданушы бір сұраныс жасады. Тек нақты
+ * жұмсалған токендер мен баға қосылады, әйтпесе бюджет аз бағаланып кетер еді.
+ */
+async function addAiUsage({ date, userId, inputTokens, outputTokens, estimatedCostUsd }) {
+  if (!pool || !ready) return false;
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    for (const owner of [userId, '__global__']) {
+      await client.query(
+        `UPDATE ai_usage_daily
+            SET input_tokens = input_tokens + $3::bigint,
+                output_tokens = output_tokens + $4::bigint,
+                estimated_cost_usd = estimated_cost_usd + $5::numeric
+          WHERE usage_date = $1::date AND user_id = $2::text`,
+        [date, owner, Number(inputTokens) || 0, Number(outputTokens) || 0, Number(estimatedCostUsd) || 0]
+      );
+    }
+    await client.query('COMMIT');
+    return true;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 async function getAiUsage(date, userId) {
   if (!pool || !ready) throw new Error('AI есебін алу үшін дерекқор дайын болуы керек.');
   const found = await pool.query(
@@ -399,6 +430,7 @@ module.exports = {
   status,
   close,
   reserveAiUsage,
+  addAiUsage,
   getAiUsage,
   createPool,
   STATE_KEY

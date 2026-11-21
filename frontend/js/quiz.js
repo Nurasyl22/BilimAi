@@ -109,9 +109,11 @@
 
     try {
       const data = await API.generateQuiz({ topic: currentTopic, subject: currentSubject, grade: currentGrade, count: QUIZ_COUNT, lang: 'kk' });
-      questions = data.questions || [];
+      questions = Array.isArray(data.questions) ? data.questions : [];
       if (!questions.length) throw new Error(I18n.t('tutor.error'));
-      if (questions.length !== QUIZ_COUNT) throw new Error('15 сұрақ толық жасалмады. Қайталап бастаңыз.');
+      // Модель кейде 15 сұрақтың бәрін құра алмайды. Қолда бар сұрақтарды
+      // жоғалтпаймыз — тест соған қарай құрылады.
+      if (questions.length < 5) throw new Error(`AI тек ${questions.length} сұрақ құрды. Қайталап бастаңыз.`);
       setMsg('');
       loading = false;
       renderQuestion();

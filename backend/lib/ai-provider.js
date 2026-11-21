@@ -92,7 +92,7 @@ async function extractProviderError(res) {
  * Жауап денесін SSE-ден толық мәтінге жинайды. Streaming істемесе
  * (әдеттегі JSON қайтарса) — оны да қолдайды.
  */
-async function collectStream(res, onDelta) {
+async function collectStream(res, onDelta, meta) {
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
@@ -114,8 +114,11 @@ async function collectStream(res, onDelta) {
       }
       try {
         const json = JSON.parse(payload);
-        const delta =
-          json.choices && json.choices[0] && json.choices[0].delta && json.choices[0].delta.content;
+        const choice = json.choices && json.choices[0];
+        // Кейбір провайдерлер себебін әр дельтада, кейбіреуі соңғысында қайтарады.
+        const reason = choice && (choice.finish_reason || choice.finishReason);
+        if (reason && meta) meta.finishReason = String(reason);
+        const delta = choice && choice.delta && choice.delta.content;
         if (typeof delta === 'string' && delta) {
           full += delta;
           if (onDelta) onDelta(delta);
@@ -126,6 +129,28 @@ async function collectStream(res, onDelta) {
     }
   }
   return full;
+}
+
+/** Жауап денесін (SSE немесе әдеттегі JSON) толық мәтінге айналдырады. */
+async function readCompletion(res, onDelta, meta) {
+  const contentType = String(res.headers.get('content-type') || '');
+  const looksLikeSse = contentType.includes('event-stream') || Boolean(onDelta);
+
+  if (looksLikeSse && res.body && typeof res.body.getReader === 'function') {
+    const full = await collectStream(res, onDelta, meta);
+    if (full.trim()) return full;
+    // кейбір проксилер SSE-мен бос ағын қайтаруы мүмкін — әдеттегі жауапты күтеміз
+  }
+
+  const json = await res.json().catch(() => null);
+  const choice = json && json.choices && json.choices[0];
+  if (meta && choice) {
+    const reason = choice.finish_reason || choice.finishReason;
+    if (reason) meta.finishReason = String(reason);
+  }
+  const content =
+    choice && choice.message && typeof choice.message.content === 'string' ? choice.message.content : '';
+  return content;
 }
 
 /**
@@ -146,6 +171,7 @@ async function chat(settings, messages, options = {}) {
   }
 
   const onDelta = typeof options.onDelta === 'function' ? options.onDelta : null;
+  const meta = options.meta && typeof options.meta === 'object' ? options.meta : null;
   const body = {
     model,
     messages: normalizeMessages(messages),
@@ -153,57 +179,62 @@ async function chat(settings, messages, options = {}) {
     temperature: Number.isFinite(options.temperature) ? options.temperature : 0.6,
     max_tokens: Number.isFinite(options.maxTokens) ? options.maxTokens : MAX_TOKENS_DEFAULT
   };
+  // JSON режимі: провайдер қолдаса, жауап тек JSON болып қайтады.
+  if (options.jsonMode) body.response_format = { type: 'json_object' };
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  let res;
-  try {
-    res = await fetch(completionsUrl(baseUrl), {
-      method: 'POST',
-      headers: buildHeaders(apiKey),
-      body: JSON.stringify(body),
-      signal: controller.signal
-    });
-  } catch (err) {
-    clearTimeout(timer);
-    const wrapped = new Error(
-      err.name === 'AbortError'
-        ? 'AI провайдер жауап бермеді (timeout).'
-        : `AI провайдеріне қосылу мүмкін болмады: ${err.message}`
-    );
-    wrapped.status = 502;
-    wrapped.code = 'AI_UNREACHABLE';
-    throw wrapped;
-  }
+  const send = async (payload) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      return await fetch(completionsUrl(baseUrl), {
+        method: 'POST',
+        headers: buildHeaders(apiKey),
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+    } catch (err) {
+      const wrapped = new Error(
+        err.name === 'AbortError'
+          ? 'AI провайдер жауап бермеді (timeout).'
+          : `AI провайдеріне қосылу мүмкін болмады: ${err.message}`
+      );
+      wrapped.status = 502;
+      wrapped.code = 'AI_UNREACHABLE';
+      throw wrapped;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 
-  clearTimeout(timer);
+  let res = await send(body);
 
   if (!res.ok) {
     const detail = await extractProviderError(res);
+    // Кейбір үйлесімді провайдерлер response_format-ты қолдамайды (400).
+    // Бұл жағдайда JSON режимінсіз бір рет қайталаймыз — функция жоғалмайды.
+    const unsupported = body.response_format && res.status >= 400 && res.status < 500
+      && /response_format|json_object/i.test(detail);
+    if (unsupported) {
+      delete body.response_format;
+      const retry = await send(body);
+      if (retry.ok) {
+        const text = await readCompletion(retry, onDelta, meta);
+        if (text.trim()) return text;
+      } else {
+        const retryDetail = await extractProviderError(retry);
+        const err = new Error(`AI провайдер қатесі (HTTP ${retry.status}): ${retryDetail}`);
+        err.status = retry.status === 429 ? 429 : 502;
+        err.code = 'AI_PROVIDER_ERROR';
+        throw err;
+      }
+    }
     const err = new Error(`AI провайдер қатесі (HTTP ${res.status}): ${detail}`);
     err.status = res.status === 401 || res.status === 403 ? 502 : res.status === 429 ? 429 : 502;
     err.code = 'AI_PROVIDER_ERROR';
     throw err;
   }
 
-  const contentType = String(res.headers.get('content-type') || '');
-  const looksLikeSse = contentType.includes('event-stream') || Boolean(onDelta);
-
-  if (looksLikeSse && res.body && typeof res.body.getReader === 'function') {
-    const full = await collectStream(res, onDelta);
-    if (full.trim()) return full;
-    // кейбір проксилер SSE-мен бос ағын қайтаруы мүмкін — әдеттегі жауапты күтеміз
-  }
-
-  const json = await res.json().catch(() => null);
-  const content =
-    json &&
-    json.choices &&
-    json.choices[0] &&
-    json.choices[0].message &&
-    typeof json.choices[0].message.content === 'string'
-      ? json.choices[0].message.content
-      : '';
+  const content = await readCompletion(res, onDelta, meta);
   if (!content.trim()) {
     const err = new Error('AI провайдер бос жауап қайтарды.');
     err.status = 502;

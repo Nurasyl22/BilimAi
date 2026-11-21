@@ -45,6 +45,7 @@ require.cache[storePath] = {
       usage: { requests: 1, inputTokens, outputTokens, estimatedCostUsd },
       global: { requests: 1, inputTokens, outputTokens, estimatedCostUsd }
     }),
+    addAiUsage: async () => true,
     flush: async () => {},
     ping: async () => true,
     status: () => ({ ready: dbReady, database: 'connected' }),
@@ -53,14 +54,24 @@ require.cache[storePath] = {
   }
 };
 
+// Лимиттер модуль жүктелгенде оқылады — тесттің өзі оларға тірелмеуі үшін
+// (бір минутта 6 сұраныс) алдын ала жоғары мән орнатамыз.
+process.env.AI_MINUTE_REQUEST_LIMIT_USER = '100';
+process.env.AI_MINUTE_REQUEST_LIMIT_IP = '1000';
+
 const { start } = require(path.join(__dirname, '..', 'server.js'));
 
 /* ---------- OpenAI-үйлесімді mock AI сервері ---------- */
-function sseChunk(content) {
-  return `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\n`;
+function sseChunk(content, finishReason) {
+  const choice = { delta: { content } };
+  if (finishReason) choice.finish_reason = finishReason;
+  return `data: ${JSON.stringify({ choices: [choice] })}\n\n`;
 }
 
 function startMockAi() {
+  // «Қайталау» тақырыбында бірінші жауап бұзық, екіншісі дұрыс болады —
+  // сервердің өз бетінше қайта сұрауын тексереміз.
+  const attemptsByKey = new Map();
   const server = http.createServer((req, res) => {
     let body = '';
     req.on('data', (c) => (body += c));
@@ -73,9 +84,11 @@ function startMockAi() {
       }
 
       let prompt = '';
+      let askedJson = false;
       try {
         const json = JSON.parse(body);
         prompt = json.messages.map((m) => m.content).join(' ');
+        askedJson = Boolean(json.response_format);
       } catch {
         prompt = '';
       }
@@ -86,10 +99,20 @@ function startMockAi() {
       });
 
       let answer;
+      let finishReason = 'stop';
       // Модель кейде ```json қоршауын, // түсініктемені және соңғы үтірді
       // қосып жібереді — тақырып «Пифагор» болса, дәл сондай жауап қайтарамыз.
       const sloppy = prompt.includes('Пифагор');
-      if (prompt.includes('"terms"')) {
+      // max_tokens шегінде кесілген жауап.
+      const truncated = prompt.includes('Кесілген');
+      // Бірінші әрекетте мүлдем JSON емес мәтін.
+      const retry = prompt.includes('Қайталау');
+      const key = retry ? 'retry' : '';
+      if (retry) attemptsByKey.set(key, (attemptsByKey.get(key) || 0) + 1);
+
+      if (retry && attemptsByKey.get(key) === 1) {
+        answer = 'Кешіріңіз, мен қазір JSON құра алмаймын.';
+      } else if (prompt.includes('"terms"')) {
         answer = sloppy
           ? '```json\n{\n  "terms": [\n    {"term": "Гипотенуза", "meaning": "Тік бұрышқа қарсы қабырға"},\n    {"term": "Катет", "meaning": "Тік бұрыш жасайтын қабырға"},\n  ], // 2 элемент\n  "summary": "Пифагор теоремасы тікбұрышты үшбұрышқа қатысты.",\n  "memory": "a² + b² = c²",\n}\n```'
           : JSON.stringify({
@@ -101,13 +124,22 @@ function startMockAi() {
               memory: 'Жапырақты кішкентай ас үй деп елестет.'
             });
       } else if (prompt.includes('тест сұрағын құр') || prompt.includes('тест сұрақтарын')) {
-        answer = sloppy
-          ? '```json\n{\n  "questions": [\n    {"q": "Пифагор теоремасы қандай үшбұрышқа қатысты?", "options": ["Тең қабырғалы", "Тікбұрышты", "Доғал бұрышты", "Кез келген"], "correct": 1},\n  ] // бір сұрақ\n}\n```'
-          : JSON.stringify({
-              questions: [
-                { q: 'Фотосинтез қайда жүреді?', options: ['Ядрода', 'Хлоропластта', 'Митохондрида', 'Рибосомада'], correct: 1 }
-              ]
-            });
+        if (truncated) {
+          // Екі сұрақ толық, үшіншісі жартылай — модель шекке жетіп үзілді.
+          answer = '{"questions": ['
+            + '{"q": "Кесілген бірінші сұрақ?", "options": ["A", "B", "C", "D"], "correct": 2}, '
+            + '{"q": "Кесілген екінші сұрақ?", "options": ["A", "B", "C", "D"], "correct": 1}, '
+            + '{"q": "Кесілген үшінші сұрақ?", "options": ["A", "B"';
+          finishReason = 'length';
+        } else if (sloppy) {
+          answer = '```json\n{\n  "questions": [\n    {"q": "Пифагор теоремасы қандай үшбұрышқа қатысты?", "options": ["Тең қабырғалы", "Тікбұрышты", "Доғал бұрышты", "Кез келген"], "correct": 1},\n  ] // бір сұрақ\n}\n```';
+        } else {
+          answer = JSON.stringify({
+            questions: [
+              { q: 'Фотосинтез қайда жүреді?', options: ['Ядрода', 'Хлоропластта', 'Митохондрида', 'Рибосомада'], correct: 1 }
+            ]
+          });
+        }
       } else {
         answer = 'Фотосинтез — өсімдіктердің жарық энергиясын қолданып, қоректік зат жасауы.';
       }
@@ -116,9 +148,10 @@ function startMockAi() {
       const third = Math.ceil(answer.length / 3);
       res.write(sseChunk(answer.slice(0, third)));
       res.write(sseChunk(answer.slice(third, third * 2)));
-      res.write(sseChunk(answer.slice(third * 2)));
+      res.write(sseChunk(answer.slice(third * 2), finishReason));
       res.write('data: [DONE]\n\n');
       res.end();
+      void askedJson;
     });
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
@@ -317,6 +350,27 @@ function sseDeltas(text) {
   assert.ok(sloppyQuiz.json.questions[0].q.includes('Пифагор'));
   ok('лас JSON (``` қоршауы, // түсініктеме, соңғы үтір) қабылданады');
 
+  /* 7b. модель жауабы max_tokens шегінде кесілсе — толық сұрақтар сақталады */
+  const cutQuiz = await request(port, 'POST', '/api/ai/quiz', {
+    cookie: studentCookie,
+    body: { topic: 'Кесілген жауап', count: 5, lang: 'kk' }
+  });
+  assert.strictEqual(cutQuiz.status, 200, `кесілген жауапта 200 күтіледі, алынды: ${cutQuiz.status} ${cutQuiz.text.slice(0, 200)}`);
+  assert.ok(Array.isArray(cutQuiz.json.questions) && cutQuiz.json.questions.length >= 2,
+    `кесілген жауаптан толық сұрақтар қалуы керек (қалды: ${(cutQuiz.json.questions || []).length})`);
+  assert.strictEqual(cutQuiz.json.questions[0].q, 'Кесілген бірінші сұрақ?');
+  assert.strictEqual(cutQuiz.json.partial, true, 'толық емес екені жауапта көрсетілуі керек');
+  ok(`кесілген жауаптан ${cutQuiz.json.questions.length} толық сұрақ сақталды (AI_BAD_JSON жоқ)`);
+
+  /* 7c. модель бірінші әрекетте JSON емес мәтін қайтарса — сервер өзі қайта сұрайды */
+  const retried = await request(port, 'POST', '/api/ai/notes', {
+    cookie: studentCookie,
+    body: { topic: 'Қайталау керек тақырып', subject: 'biology', level: 'school', lang: 'kk' }
+  });
+  assert.strictEqual(retried.status, 200, `қайта сұраудан кейін 200 күтіледі, алынды: ${retried.status} ${retried.text.slice(0, 200)}`);
+  assert.ok(retried.json.note.summary.length > 5, 'екінші әрекеттегі жауап қабылдануы керек');
+  ok('модель бірінші рет бұзық жауап берсе, сервер қайта сұрайды');
+
   /* 8. AI_TEMPERATURE / AI_MAX_TOKENS env-ден оқылады */
   const { get } = require(path.join(__dirname, '..', 'lib', 'ai-settings.js'));
   process.env.AI_TEMPERATURE = '1.5';
@@ -349,7 +403,7 @@ function sseDeltas(text) {
   delete process.env.AI_API_KEY;
   // Тіркелген санын нақты тексереміз — үнсіз өткізіліп кеткен тексеру
   // «9/10 өтті» деп жаңылыстырмас үшін.
-  const EXPECTED = 11;
+  const EXPECTED = 13;
   assert.strictEqual(passed, EXPECTED, `күтілген тексеру саны ${EXPECTED}, орындалды ${passed}`);
   console.log(`\nAI SMOKE OK: ${passed}/${EXPECTED} өтті`);
   process.exit(0);
