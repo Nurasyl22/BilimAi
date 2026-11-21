@@ -55,6 +55,8 @@
       'topbar.about.sub': 'BilimAI қалай жұмыс істейді',
       'topbar.plan.title': 'Күнделікті оқу жоспары',
       'topbar.plan.sub': 'Күніңді жоспарла, мақсатыңа жақында',
+      'topbar.activities.title': 'Ортақ тапсырма',
+      'topbar.activities.sub': 'Тапсырма жаса және бөліс',
 
       'footer.note': 'Оқуға арналған ақылды көмекші',
 
@@ -356,6 +358,8 @@
       'topbar.about.sub': 'Как работает BilimAI',
       'topbar.plan.title': 'План учёбы на день',
       'topbar.plan.sub': 'Планируй день и двигайся к цели',
+      'topbar.activities.title': 'Общие задания',
+      'topbar.activities.sub': 'Создавай задания и делись ими',
 
       'footer.note': 'Умный помощник для учёбы',
 
@@ -649,6 +653,8 @@
       'topbar.about.sub': 'How BilimAI works',
       'topbar.plan.title': 'Daily study plan',
       'topbar.plan.sub': 'Plan your day and move toward your goal',
+      'topbar.activities.title': 'Shared activities',
+      'topbar.activities.sub': 'Create activities and share them',
 
       'footer.note': 'A smart study companion',
 
