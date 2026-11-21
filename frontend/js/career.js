@@ -112,7 +112,7 @@
   }
 
   function renderQuestion() {
-    const [categoryKey, text] = QUESTIONS[index] || QUESTIONS[0];
+    const { category: categoryKey, text } = QUESTIONS[index] || QUESTIONS[0];
     const category = CATEGORIES[categoryKey] || { name: 'Қызығушылық бағыты', icon: '🎓' };
     // Сұрақ мәтінін алдымен қоямыз: санат дерегі қате болса да экран бос қалмасын.
     questionEl.textContent = text;
@@ -131,7 +131,8 @@
       answersEl.appendChild(choice);
     });
     backBtn.disabled = index === 0;
-    nextBtn.disabled = !answers[index];
+    // Батырманы үнемі қолжетімді ұстаймыз; басқанда таңдалған radio мәнін тікелей оқимыз.
+    nextBtn.disabled = false;
     nextBtn.textContent = index === QUESTIONS.length - 1 ? 'Нәтижені көру →' : 'Келесі →';
     document.getElementById('careerAnswerHint').textContent = answers[index] ? 'Жауабың сақталды.' : 'Жалғастыру үшін бір жауап таңда.';
   }
@@ -172,7 +173,7 @@
   function showResults(totals, recordResult = false) {
     if (!totals) {
       totals = Object.fromEntries(Object.keys(CATEGORIES).map((key) => [key, 0]));
-      QUESTIONS.forEach(([category], questionIndex) => { totals[category] += answers[questionIndex]; });
+      QUESTIONS.forEach((question, questionIndex) => { totals[question.category] += answers[questionIndex]; });
     }
     const ranked = Object.entries(totals).sort((a, b) => b[1] - a[1]).map(([key, score]) => ({ key, score, ...CATEGORIES[key] }));
     const top = ranked.slice(0, 3);
@@ -215,7 +216,16 @@
 
   document.getElementById('careerStart').addEventListener('click', showAssessment);
   nextBtn.addEventListener('click', () => {
-    if (!answers[index]) return;
+    const selectedInput = answersEl.querySelector('input[name="careerAnswer"]:checked');
+    if (selectedInput) {
+      answers[index] = Number(selectedInput.value);
+      saveState();
+    }
+    if (!answers[index]) {
+      document.getElementById('careerAnswerHint').textContent = 'Алдымен жауап нұсқаларының бірін таңда.';
+      answersEl.querySelector('input[name="careerAnswer"]')?.focus();
+      return;
+    }
     if (index === QUESTIONS.length - 1) showResults(null, true);
     else { index += 1; saveState(); renderQuestion(); questionEl.focus({ preventScroll: true }); }
   });

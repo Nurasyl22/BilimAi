@@ -107,8 +107,8 @@ function cookieOf(res) {
   /* 2. күзет: сессиясыз қорғалған бет → login (лендинг index.html қоғамдық) */
   const guard = await request(addr.port, 'GET', '/dashboard.html');
   assert.strictEqual(guard.status, 302);
-  assert.match(guard.headers.location, /login\.html/);
-  ok('күзет: сессиясыз dashboard.html → 302 login.html');
+  assert.strictEqual(guard.headers.location, '/login');
+  ok('күзет: сессиясыз dashboard.html → 302 /login');
 
   /* 2b. лендинг сессиясыз ашық */
   const landing = await request(addr.port, 'GET', '/index.html');
@@ -147,8 +147,8 @@ function cookieOf(res) {
   /* 7. кірген қолданушы login бетінен dashboard-ке бағытталады */
   const loggedInGuard = await request(addr.port, 'GET', '/login.html', { cookie: authCookie });
   assert.strictEqual(loggedInGuard.status, 302);
-  assert.match(loggedInGuard.headers.location, /dashboard\.html/);
-  ok('күзет: кірген қолданушы login → 302 dashboard.html');
+  assert.strictEqual(loggedInGuard.headers.location, '/dashboard');
+  ok('күзет: кірген қолданушы login → 302 /dashboard');
 
   /* 8. қорғалған бет cookie арқылы ашылады */
   const home = await request(addr.port, 'GET', '/dashboard.html', { cookie: authCookie });
