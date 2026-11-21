@@ -35,11 +35,11 @@
             <h2 id="careerQuestion" tabindex="-1">Құрал-жабдықты жинап, бір нәрсені өз қолыңмен құрастыру.</h2>
             <p>Осы әрекетпен айналысу саған қаншалықты қызық?</p>
             <div class="career-scale" id="careerAnswers" role="radiogroup" aria-label="Қызығушылық деңгейі">
-              <button class="career-answer" type="button"><span class="career-answer-number">1</span><span>Мүлде қызық емес</span></button>
-              <button class="career-answer" type="button"><span class="career-answer-number">2</span><span>Онша қызық емес</span></button>
-              <button class="career-answer" type="button"><span class="career-answer-number">3</span><span>Білмеймін</span></button>
-              <button class="career-answer" type="button"><span class="career-answer-number">4</span><span>Қызық</span></button>
-              <button class="career-answer" type="button"><span class="career-answer-number">5</span><span>Өте қызық</span></button>
+              <button class="career-answer" data-career-value="1" type="button" role="radio" aria-checked="false"><span class="career-answer-number">1</span><span>Мүлде қызық емес</span></button>
+              <button class="career-answer" data-career-value="2" type="button" role="radio" aria-checked="false"><span class="career-answer-number">2</span><span>Онша қызық емес</span></button>
+              <button class="career-answer" data-career-value="3" type="button" role="radio" aria-checked="false"><span class="career-answer-number">3</span><span>Білмеймін</span></button>
+              <button class="career-answer" data-career-value="4" type="button" role="radio" aria-checked="false"><span class="career-answer-number">4</span><span>Қызық</span></button>
+              <button class="career-answer" data-career-value="5" type="button" role="radio" aria-checked="false"><span class="career-answer-number">5</span><span>Өте қызық</span></button>
             </div>
           </div>
           <div class="career-nav"><button class="btn" id="careerBack" type="button">← Артқа</button><span id="careerAnswerHint">Жалғастыру үшін бір жауап таңда.</span><button class="btn btn-primary" id="careerNext" type="button" disabled>Келесі →</button></div>
@@ -61,6 +61,6 @@
   </div>
   <script src="/js/i18n.js"></script>
   <script src="/js/common.js"></script>
-  <script src="/js/career.js?v=career-history-20261121"></script>
+  <script src="/js/career.js?v=career-answer-fix-20261121"></script>
 </body>
 </html>

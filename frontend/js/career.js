@@ -127,15 +127,10 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.className = `career-answer${answers[index] === value ? ' is-selected' : ''}`;
+      button.dataset.careerValue = String(value);
       button.setAttribute('role', 'radio');
       button.setAttribute('aria-checked', String(answers[index] === value));
       button.innerHTML = `<span class="career-answer-number">${value}</span><span>${label}</span>`;
-      button.addEventListener('click', () => {
-        answers[index] = value;
-        saveState();
-        renderQuestion();
-        answersEl.children[value - 1].focus();
-      });
       answersEl.appendChild(button);
     });
     backBtn.disabled = index === 0;
@@ -198,6 +193,18 @@
     }
     results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  // Click-ті контейнерден ұстаймыз: бастапқы HTML-дегі де, динамикалық та жауап жұмыс істейді.
+  answersEl.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-career-value]');
+    if (!button || !answersEl.contains(button)) return;
+    const value = Number(button.dataset.careerValue);
+    if (!Number.isInteger(value) || value < 1 || value > 5) return;
+    answers[index] = value;
+    saveState();
+    renderQuestion();
+    answersEl.querySelector(`[data-career-value="${value}"]`)?.focus();
+  });
 
   document.getElementById('careerStart').addEventListener('click', showAssessment);
   nextBtn.addEventListener('click', () => {
