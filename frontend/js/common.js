@@ -160,6 +160,7 @@
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     lock: '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/>',
     settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>'
   };
 
@@ -175,6 +176,7 @@
     { key: 'tutor', href: '/tutor', icon: 'chat', label: 'nav.tutor' },
     { key: 'notes', href: '/notes', icon: 'notes', label: 'nav.notes' },
     { key: 'quiz', href: '/quiz', icon: 'quiz', label: 'nav.quiz' },
+    { key: 'career', href: '/career', icon: 'compass', label: 'nav.career' },
     { key: 'explain', href: '/explain', icon: 'notes', label: 'Түсіндіру' },
     { key: 'plan', href: '/plan', icon: 'clock', label: 'nav.plan' },
     { key: 'progress', href: '/progress', icon: 'chart', label: 'nav.progress' },

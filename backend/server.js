@@ -42,7 +42,7 @@ const PUBLIC_URL = String(
 
 /** Сессиясыз ашылатын беттер. */
 const PAGE_FILES = new Map([
-  ['/about', 'about.html'], ['/achievements', 'achievements.html'], ['/activities', 'activities.html'], ['/dashboard', 'dashboard.html'], ['/index', 'index.html'],
+  ['/about', 'about.html'], ['/achievements', 'achievements.html'], ['/activities', 'activities.html'], ['/career', 'career.html'], ['/dashboard', 'dashboard.html'], ['/index', 'index.html'],
   ['/login', 'login.html'], ['/notes', 'notes.html'], ['/profile', 'profile.html'], ['/plan', 'plan.html'],
   ['/progress', 'progress.html'], ['/quiz', 'quiz.html'], ['/register', 'register.html'],
   ['/tutor', 'tutor.html'], ['/explain', 'explain.html']
