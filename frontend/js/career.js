@@ -124,14 +124,11 @@
     answersEl.innerHTML = '';
     answerLabels.forEach((label, answerIndex) => {
       const value = answerIndex + 1;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `career-answer${answers[index] === value ? ' is-selected' : ''}`;
-      button.dataset.careerValue = String(value);
-      button.setAttribute('role', 'radio');
-      button.setAttribute('aria-checked', String(answers[index] === value));
-      button.innerHTML = `<span class="career-answer-number">${value}</span><span>${label}</span>`;
-      answersEl.appendChild(button);
+      const choice = document.createElement('label');
+      choice.className = `career-answer${answers[index] === value ? ' is-selected' : ''}`;
+      choice.dataset.careerValue = String(value);
+      choice.innerHTML = `<input type="radio" name="careerAnswer" value="${value}"${answers[index] === value ? ' checked' : ''}><span class="career-answer-number">${value}</span><span>${label}</span>`;
+      answersEl.appendChild(choice);
     });
     backBtn.disabled = index === 0;
     nextBtn.disabled = !answers[index];
@@ -204,16 +201,16 @@
     results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // Click-ті контейнерден ұстаймыз: бастапқы HTML-дегі де, динамикалық та жауап жұмыс істейді.
-  answersEl.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-career-value]');
-    if (!button || !answersEl.contains(button)) return;
-    const value = Number(button.dataset.careerValue);
+  // Натив радио input басуды браузердің өзіне тапсырады; change оқиғасы бастапқы және жаңа таңдауды ұстайды.
+  answersEl.addEventListener('change', (event) => {
+    const input = event.target.closest('input[name="careerAnswer"]');
+    if (!input || !answersEl.contains(input)) return;
+    const value = Number(input.value);
     if (!Number.isInteger(value) || value < 1 || value > 5) return;
     answers[index] = value;
     saveState();
     renderQuestion();
-    answersEl.querySelector(`[data-career-value="${value}"]`)?.focus();
+    answersEl.querySelector(`input[name="careerAnswer"][value="${value}"]`)?.focus();
   });
 
   document.getElementById('careerStart').addEventListener('click', showAssessment);

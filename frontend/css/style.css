@@ -3384,3 +3384,9 @@ select option { background: #fff; color: var(--ink); }
 .career-history-jobs>div { display:flex; flex-wrap:wrap; gap:6px; }
 .career-history-jobs span { padding:5px 8px; color:#334767; font-size:10px; background:#fff; border:1px solid #e2e8f2; border-radius:999px; }
 @media(max-width:700px) { .career-history-item { grid-template-columns:1fr; gap:8px; }.career-history-open { justify-self:start; } }
+/* Native radio controls make every career choice directly selectable. */
+.career-answer { position:relative; cursor:pointer; }
+.career-answer input[type="radio"] { position:absolute; width:1px; height:1px; opacity:0; }
+.career-answer:has(input[type="radio"]:checked) { color:#1d4ed8; background:#eff6ff; border-color:#7da6ff; box-shadow:0 5px 15px #2563eb12; }
+.career-answer:has(input[type="radio"]:checked) .career-answer-number { color:#fff; background:#2563eb; }
+.career-answer:focus-within { outline:2px solid #7da6ff; outline-offset:2px; }
