@@ -40,7 +40,7 @@
           <a class="landing-btn-ghost" href="/login" data-i18n="landing.cta.login">Кіру</a>
           <a class="landing-btn-primary" href="/register" data-i18n="landing.cta.register">Тіркелу</a>
         </div>
-        <a class="landing-btn-primary hidden" id="landingDashboard" href="/dashboard">Басқару тақтасы →</a>
+        <a class="landing-btn-primary hidden" id="landingDashboard" href="/dashboard" data-i18n="landing.cta.dashboard">Дашбордқа өту</a>
       </div>
     </div>
   </header>
@@ -54,12 +54,15 @@
           <h1 data-i18n-html="landing.hero.title">Оқуды <span>жеңіл</span> және <span>қызықты</span> ет.</h1>
           <p data-i18n="landing.hero.text">BilimAI — оқушыға арналған ақылды көмекші. Тақырыпты түсіндіреді, конспект жасайды, тест тапсырып біліміңді тексереді. Барлығы бір жерде, тегін.</p>
 
-          <div class="landing-hero-actions">
+          <div class="landing-hero-actions" id="landingHeroAuthActions">
             <a class="landing-btn-primary landing-btn-lg" href="/register">
               <span data-i18n="landing.cta.start">Тіркеліп, бастау</span>
               <span class="landing-btn-arrow" aria-hidden="true">→</span>
             </a>
             <a class="landing-btn-ghost landing-btn-lg" href="/login" data-i18n="landing.cta.login.sub">Аккаунтың бар ма? Кіру</a>
+          </div>
+          <div class="landing-hero-actions hidden" id="landingHeroDashboardAction">
+            <a class="landing-btn-primary landing-btn-lg" href="/dashboard" data-i18n="landing.cta.dashboard">Дашбордқа өту</a>
           </div>
 
           <div class="landing-hero-meta" aria-hidden="true">
@@ -140,7 +143,7 @@
     <section class="landing-section landing-section-loop">
       <div class="landing-container landing-loop-banner">
         <div><span class="landing-eyebrow plain">BILIMAI ОҚУ ЦИКЛІ</span><h2 class="landing-h2">Түсін. Тексер. Келесі деңгейге өт.</h2><p class="landing-sub">Әр қадамың сақталады, сондықтан қай тақырыпты қайталау керегін білесің.</p></div>
-        <a class="landing-btn-primary landing-btn-lg" href="/register">Оқуды бастау <span class="landing-btn-arrow">→</span></a>
+        <div class="landing-loop-actions"><a class="landing-btn-primary landing-btn-lg" id="landingLoopRegister" href="/register">Оқуды бастау <span class="landing-btn-arrow">→</span></a><a class="landing-btn-primary landing-btn-lg hidden" id="landingLoopDashboard" href="/dashboard" data-i18n="landing.cta.dashboard">Дашбордқа өту</a></div>
       </div>
     </section>
 
@@ -183,9 +186,12 @@
         <div class="landing-cta">
           <h2 data-i18n="landing.cta.title">Дайынсың ба?</h2>
           <p data-i18n="landing.cta.text">Аккаунт жаса — бір минуттан кейін бірінші сабағыңды сұрап көр.</p>
-          <div class="landing-cta-actions">
+          <div class="landing-cta-actions" id="landingBottomAuthActions">
             <a class="landing-btn-primary landing-btn-lg" href="/register" data-i18n="landing.cta.register.sub">Тіркелу</a>
             <a class="landing-btn-ghost landing-btn-lg" href="/login" data-i18n="landing.cta.login">Кіру</a>
+          </div>
+          <div class="landing-cta-actions hidden" id="landingBottomDashboardAction">
+            <a class="landing-btn-primary landing-btn-lg" href="/dashboard" data-i18n="landing.cta.dashboard">Дашбордқа өту</a>
           </div>
         </div>
       </div>

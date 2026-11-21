@@ -28,12 +28,17 @@
   /* ------------------------------- тіркелген болса — батырманы ауыстыру */
   (async function updateHeaderActions() {
     try {
-      const session = await API.session();
+      const response = await fetch('/api/auth/session', { credentials: 'same-origin', cache: 'no-store' });
+      if (!response.ok) return;
+      const session = await response.json();
       if (!session || !session.authenticated) return;
-      const authActions = document.getElementById('landingAuthActions');
-      const dashboard = document.getElementById('landingDashboard');
-      if (authActions) authActions.classList.add('hidden');
-      if (dashboard) dashboard.classList.remove('hidden');
+      ['landingAuthActions', 'landingHeroAuthActions', 'landingBottomAuthActions'].forEach((id) => {
+        document.getElementById(id)?.classList.add('hidden');
+      });
+      ['landingDashboard', 'landingHeroDashboardAction', 'landingLoopDashboard', 'landingBottomDashboardAction'].forEach((id) => {
+        document.getElementById(id)?.classList.remove('hidden');
+      });
+      document.getElementById('landingLoopRegister')?.classList.add('hidden');
     } catch {
       /* сервер жоқ болса — лендинг көріне береді */
     }
