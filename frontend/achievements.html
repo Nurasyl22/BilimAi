@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.ico" sizes="any"><title>BilimAI — Жетістіктер</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app-shell"><aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside><div class="scrim" id="scrim"></div><div class="main-area">
+    <header class="topbar" id="topbar"></header>
+    <main class="page achievements-page">
+      <div class="page-intro"><div><h1 data-i18n="nav.achievements">Жетістіктер</h1><p>Оқу қадамыңды бағала, келесі белесіңді таңда</p></div></div>
+      <section class="achievement-hero"><div><span class="plan-kicker">BILIMAI · СЕНІҢ ЖОЛЫҢ</span><h2 id="achievementGreeting">Әр қадам — жаңа жетістік</h2><p>Тест тапсыр, конспект жина, оқу әдетіңді бекіт. Жетістіктерің автоматты түрде ашылады.</p></div><div class="achievement-hero-score"><span>АШЫЛҒАН ЖЕТІСТІК</span><strong id="achievementCount">0/15</strong><div class="achievement-overall"><i id="achievementOverallBar"></i></div></div></section>
+      <section class="achievement-summary"><article><span>🏆</span><div><strong id="achievementEarnedMetric">0</strong><small>Ашылған белгі</small></div></article><article><span>🎯</span><div><strong id="achievementNextMetric">—</strong><small>Келесі белес</small></div></article><article><span>⭐</span><div><strong id="achievementPointsMetric">0</strong><small>Жиналған ұпай</small></div></article><article><span>📚</span><div><strong id="achievementTestsMetric">0</strong><small>Тапсырылған тест</small></div></article></section>
+      <section class="achievement-spotlight" id="achievementSpotlight"></section>
+      <section class="achievement-catalog card"><div class="achievement-catalog-head"><div><span class="plan-kicker">БЕЛГІЛЕР ЖИНАҒЫ</span><h2>Сенің жетістік жолың</h2></div><label class="achievement-search"><span aria-hidden="true">⌕</span><input id="achievementSearch" type="search" placeholder="Жетістік іздеу" aria-label="Жетістік іздеу"></label></div>
+        <div class="achievement-filters" role="group" aria-label="Жетістіктерді сүзу"><button class="active" type="button" data-filter="all">Барлығы</button><button type="button" data-filter="earned">Ашылған</button><button type="button" data-filter="next">Келесі белестер</button></div>
+        <div class="achievement-grid" id="achievementGrid" aria-live="polite"></div>
+      </section>
+      <section class="achievement-footer-tip"><span>✦</span><div><strong>Жетістік үшін емес, өсу үшін оқы</strong><p>Әр әрекетің жаңа білімге апарады. Қайта жаттықтыруға дайынсың ба?</p></div><a class="btn btn-primary" href="/quiz">Тестке өту →</a></section>
+    </main><footer class="footer" id="footer"></footer>
+  </div></div>
+  <script src="/js/i18n.js"></script><script src="/js/common.js"></script><script src="/js/achievements.js"></script>
+</body>
+</html>

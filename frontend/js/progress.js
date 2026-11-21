@@ -15,10 +15,6 @@
   const streakEl = document.getElementById('progressStreak');
   const historyEl = document.getElementById('historyList');
   const countEl = document.getElementById('historyCount');
-  const dailyMinutesEl = document.getElementById('dailyMinutes');
-  const weeklyTestsEl = document.getElementById('weeklyTests');
-  const goalStatusEl = document.getElementById('goalStatus');
-  const badgesEl = document.getElementById('badgesList');
   const masteryEl = document.getElementById('masteryList');
   const mistakesEl = document.getElementById('mistakesList');
   const retryEl = document.getElementById('mistakesRetry');
@@ -44,21 +40,6 @@
     const quizzes = progress.quizzes || [];
     const notesCreated = Number(progress.notesCreated) || 0;
     const weekly = thisWeek(quizzes);
-    const goals = { dailyMinutes: 20, weeklyTests: 3, ...(progress.goals || {}) };
-    if (dailyMinutesEl) dailyMinutesEl.value = String(goals.dailyMinutes);
-    if (weeklyTestsEl) weeklyTestsEl.value = String(goals.weeklyTests);
-    if (goalStatusEl) goalStatusEl.textContent = `${weekly.length}/${goals.weeklyTests} тест`;
-
-    const badges = [
-      [quizzes.length >= 1, '🌱', 'Алғашқы қадам', 'Бірінші тест тапсырылды'],
-      [quizzes.length >= 5, '📘', 'Ізденуші', '5 тест тапсырылды'],
-      [quizzes.length >= 15, '🏅', 'Тапқыр оқушы', '15 тест тапсырылды'],
-      [Number(progress.streak) >= 3, '🔥', 'Үш күн қатарынан', 'Оқу әдеті қалыптасуда'],
-      [UiKit.averagePercent(progress) >= 80 && quizzes.length >= 3, '⭐', 'Жоғары нәтиже', 'Орташа нәтиже 80%+'],
-      [Number(progress.notesCreated) >= 3, '📝', 'Конспект шебері', '3 конспект жасалды']
-    ];
-    if (badgesEl) badgesEl.innerHTML = badges.map(([earned, icon, title, text]) => `<div class="achievement${earned ? ' is-earned' : ''}"><span>${icon}</span><div><strong>${title}</strong><small>${text}</small></div></div>`).join('');
-
     const topics = new Map();
     quizzes.forEach((item) => {
       const key = `${item.grade || ''}|${item.subject || 'Жалпы тест'}|${item.topic || 'Тақырып'}`;
@@ -191,13 +172,6 @@
     searchResultsEl.innerHTML = [...topicLinks, ...chatLinks].length ? [...topicLinks, ...chatLinks].join('') : '<p class="empty-state">Ештеңе табылмады.</p>';
   }
 
-  document.getElementById('saveGoals')?.addEventListener('click', async () => {
-    try {
-      const res = await API.saveGoals({ dailyMinutes: dailyMinutesEl.value, weeklyTests: weeklyTestsEl.value });
-      Shell.progress = res.progress;
-      render(res.progress);
-    } catch (err) { window.alert(err.message); }
-  });
   searchInput?.addEventListener('input', () => searchLearning(searchInput.value));
 
   (async function boot() {

@@ -167,7 +167,8 @@
     { key: 'quiz', href: '/quiz', icon: 'quiz', label: 'nav.quiz' },
     { key: 'explain', href: '/explain', icon: 'notes', label: 'Түсіндіру' },
     { key: 'plan', href: '/plan', icon: 'clock', label: 'nav.plan' },
-    { key: 'progress', href: '/progress', icon: 'chart', label: 'nav.progress' }
+    { key: 'progress', href: '/progress', icon: 'chart', label: 'nav.progress' },
+    { key: 'achievements', href: '/achievements', icon: 'star', label: 'nav.achievements' }
   ];
 
   const Shell = {
