@@ -62,6 +62,9 @@
     createActivity: (body) => request('/api/activities', { method: 'POST', body }),
     getActivity: (id) => request(`/api/activities/${encodeURIComponent(id)}`),
     getActivityResults: (id) => request(`/api/activities/${encodeURIComponent(id)}/results`),
+    updateActivityResult: (activityId, resultId, name) => request(`/api/activities/${encodeURIComponent(activityId)}/results/${encodeURIComponent(resultId)}`, { method: 'PATCH', body: { name } }),
+    deleteActivityResult: (activityId, resultId) => request(`/api/activities/${encodeURIComponent(activityId)}/results/${encodeURIComponent(resultId)}`, { method: 'DELETE' }),
+    deleteActivity: (id) => request(`/api/activities/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     submitActivity: (id, body) => request(`/api/activities/${encodeURIComponent(id)}`, { method: 'POST', body }),
     myActivities: () => request('/api/activities/mine')
   };

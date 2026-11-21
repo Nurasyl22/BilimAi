@@ -97,7 +97,7 @@ async function handleApi(req, res, url) {
     const type = body.type === 'cards' ? 'cards' : body.type === 'quiz' ? 'quiz' : '';
     if (title.length < 3) return sendError(res, 400, 'Тапсырма атауы кемінде 3 таңба болсын.');
     if (!type || !Array.isArray(body.items)) return sendError(res, 400, 'Тапсырма түрі немесе мазмұны жарамсыз.');
-    if (Object.values(db.activities || {}).filter((activity) => activity.creatorId === found.user.id).length >= 100) return sendError(res, 429, 'Бір аккаунт 100 ортақ тапсырмаға дейін жасай алады.');
+    if (Object.values(db.activities || {}).filter((activity) => activity.creatorId === found.user.id).length >= 5) return sendError(res, 429, 'Бір қолданушы ең көбі 5 тапсырма жасай алады. Алдымен бар тапсырмаларыңның бірін өшір.');
     const limit = type === 'quiz' ? 25 : 40;
     if (body.items.length < 1 || body.items.length > limit) return sendError(res, 400, `Тапсырмада 1–${limit} элемент болуы керек.`);
     const items = [];
@@ -140,13 +140,60 @@ async function handleApi(req, res, url) {
 
   const activityMatch = pathname.match(/^\/api\/activities\/([A-Za-z0-9_-]{12})$/);
   const activityResultsMatch = pathname.match(/^\/api\/activities\/([A-Za-z0-9_-]{12})\/results$/);
+  const activityResultMatch = pathname.match(/^\/api\/activities\/([A-Za-z0-9_-]{12})\/results\/([0-9a-f-]{36})$/i);
+  if (activityResultMatch && (method === 'PATCH' || method === 'DELETE')) {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const activity = db.activities && db.activities[activityResultMatch[1]];
+    if (!activity) return sendError(res, 404, 'Бұл тапсырма табылмады.');
+    if (activity.creatorId !== found.user.id) return sendError(res, 403, 'Орындаушы нәтижесін тек автор өзгерте алады.');
+    const submissions = Array.isArray(activity.submissions) ? activity.submissions : [];
+    const index = submissions.findIndex((result) => result.id === activityResultMatch[2]);
+    if (index < 0) return sendError(res, 404, 'Орындаушы нәтижесі табылмады.');
+    if (method === 'DELETE') {
+      const nameKey = (value) => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('kk');
+      activity.attemptedDevices = [...new Set([...(activity.attemptedDevices || []), ...submissions.map((result) => result.deviceHash).filter(Boolean)])];
+      activity.attemptedNames = [...new Set([...(activity.attemptedNames || []), ...submissions.map((result) => nameKey(result.name))])];
+      submissions.splice(index, 1);
+      await saveDb();
+      return sendJson(res, 200, { ok: true });
+    }
+    const body = await readBody(req);
+    const name = String(body.name || '').trim().slice(0, 32);
+    if (!name) return sendError(res, 400, 'Аты бос болмауы керек.');
+    const nameKey = (value) => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('kk');
+    const oldNameKey = nameKey(submissions[index].name);
+    const attemptedNames = Array.isArray(activity.attemptedNames) ? activity.attemptedNames : submissions.map((result) => nameKey(result.name));
+    if (nameKey(name) !== oldNameKey && attemptedNames.includes(nameKey(name))) return sendError(res, 409, 'Бұл атты тапсырмада бұрын қолданған.');
+    activity.attemptedNames = [...new Set([...attemptedNames, nameKey(name)])];
+    submissions[index].name = name;
+    await saveDb();
+    return sendJson(res, 200, { ok: true, result: { ...submissions[index], deviceHash: undefined } });
+  }
+
   if (activityResultsMatch && method === 'GET') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
     const activity = db.activities && db.activities[activityResultsMatch[1]];
     if (!activity) return sendError(res, 404, 'Бұл тапсырма табылмады.');
     if (activity.creatorId !== found.user.id) return sendError(res, 403, 'Бұл тапсырманың нәтижесін тек автор көре алады.');
-    return sendJson(res, 200, { ok: true, results: (activity.submissions || []).slice(-100).reverse() });
+    let addedIds = false;
+    for (const result of activity.submissions || []) {
+      if (!result.id) { result.id = crypto.randomUUID(); addedIds = true; }
+    }
+    if (addedIds) await saveDb();
+    return sendJson(res, 200, { ok: true, results: (activity.submissions || []).slice(-100).reverse().map(({ deviceHash, ...result }) => result) });
+  }
+
+  if (activityMatch && method === 'DELETE') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const activity = db.activities && db.activities[activityMatch[1]];
+    if (!activity) return sendError(res, 404, 'Бұл тапсырма табылмады.');
+    if (activity.creatorId !== found.user.id) return sendError(res, 403, 'Тапсырманы тек автор өшіре алады.');
+    delete db.activities[activityMatch[1]];
+    await saveDb();
+    return sendJson(res, 200, { ok: true });
   }
 
   if (activityMatch && method === 'GET') {
@@ -170,6 +217,15 @@ async function handleApi(req, res, url) {
     const body = await readBody(req);
     const name = String(body.name || '').trim().slice(0, 32);
     if (!name) return sendError(res, 400, 'Нәтижені жіберу үшін атыңды жаз.');
+    const deviceId = String(body.deviceId || '');
+    if (!/^[0-9a-f-]{36}$/i.test(deviceId)) return sendError(res, 400, 'Құрылғы сәйкестендіргіші жарамсыз. Бетті жаңартып көр.');
+    const nameKey = (value) => String(value || '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('kk');
+    const deviceHash = crypto.createHash('sha256').update(deviceId).digest('hex');
+    const existing = Array.isArray(activity.submissions) ? activity.submissions : [];
+    const attemptedDevices = Array.isArray(activity.attemptedDevices) ? activity.attemptedDevices : existing.map((result) => result.deviceHash).filter(Boolean);
+    const attemptedNames = Array.isArray(activity.attemptedNames) ? activity.attemptedNames : existing.map((result) => nameKey(result.name));
+    if (attemptedDevices.includes(deviceHash)) return sendError(res, 409, 'Бұл құрылғыдан тапсырма бір рет орындалған.');
+    if (attemptedNames.includes(nameKey(name))) return sendError(res, 409, 'Бұл атпен тапсырма бір рет орындалған.');
     if (!Array.isArray(body.answers) || body.answers.length !== activity.items.length) return sendError(res, 400, 'Барлық тапсырманы аяқта.');
     let correct = 0;
     if (activity.type === 'quiz') {
@@ -185,7 +241,9 @@ async function handleApi(req, res, url) {
     const submissions = db.activities[activity.id].submissions;
     if (submissions.length >= 1000) return sendError(res, 429, 'Бұл тапсырманың жауап саны шегіне жетті.');
     const percent = Math.round((correct / activity.items.length) * 100);
-    submissions.push({ name, percent, correct, total: activity.items.length, createdAt: new Date().toISOString() });
+    activity.attemptedDevices = [...attemptedDevices, deviceHash];
+    activity.attemptedNames = [...attemptedNames, nameKey(name)];
+    submissions.push({ id: crypto.randomUUID(), name, percent, correct, total: activity.items.length, deviceHash, createdAt: new Date().toISOString() });
     await saveDb();
     return sendJson(res, 201, { ok: true, result: { name, percent, correct, total: activity.items.length } });
   }

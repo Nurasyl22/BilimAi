@@ -10,6 +10,25 @@
   let cardFlipped = false;
   let cardMarks = [];
   let selectedAnswers = [];
+  let activeDialogActivityId = '';
+  let ephemeralDeviceId = '';
+
+  function participantDeviceId() {
+    const key = 'bilimai_activity_device_id';
+    for (const storageName of ['localStorage', 'sessionStorage']) {
+      try {
+        const storage = window[storageName];
+        let id = storage.getItem(key);
+        if (!/^[0-9a-f-]{36}$/i.test(id || '')) {
+          id = crypto.randomUUID();
+          storage.setItem(key, id);
+        }
+        return id;
+      } catch { /* сақтау жабық болу мүмкін; уақытша ID қолданамыз */ }
+    }
+    if (!ephemeralDeviceId) ephemeralDeviceId = crypto.randomUUID();
+    return ephemeralDeviceId;
+  }
 
   function safe(value) { return UiKit.escapeHtml(value); }
   function status(id, text, kind) {
@@ -80,6 +99,11 @@
   function renderMyActivities(activities) {
     const list = $('myActivitiesList');
     myActivities = activities;
+    $('activityLimitCount').textContent = `${activities.length}/5`;
+    const limitReached = activities.length >= 5;
+    $('publishActivity').disabled = limitReached;
+    $('publishActivity').textContent = limitReached ? '5 тапсырма лимиті толды' : 'Сілтеме жасау ↗';
+    $('publishActivity').classList.toggle('is-disabled', limitReached);
     if (!activities.length) {
       list.innerHTML = '<div class="my-activities-empty"><span>✦</span><strong>Әзірге тапсырма жасамадың</strong><p>Алғашқы тестіңді немесе карточка жинағыңды құрастыр. Жасағандарың осы тізімде сақталады.</p></div>';
       return;
@@ -88,7 +112,7 @@
       const url = `/activities?id=${encodeURIComponent(activity.id)}`;
       const typeLabel = activity.type === 'cards' ? 'Карточкалар' : 'Тест';
       const date = new Date(activity.createdAt).toLocaleDateString();
-      return `<article class="my-activity-item" data-id="${safe(activity.id)}"><button class="my-activity-main" type="button" data-open-activity="${safe(activity.id)}"><span class="my-activity-icon">${activity.type === 'cards' ? '🗂️' : '✍️'}</span><span><strong>${safe(activity.title)}</strong><small>${typeLabel} · ${activity.itemsCount} тапсырма · ${date}</small></span><span class="my-activity-chevron">Толығырақ →</span></button><div class="my-activity-stats"><span><strong>${activity.completions}</strong> орындады</span><span>орташа <strong>${activity.average}%</strong></span></div><div class="my-activity-actions"><button class="btn" type="button" data-copy="${url}">Сілтемені көшіру</button></div></article>`;
+      return `<article class="my-activity-item" data-id="${safe(activity.id)}"><button class="my-activity-main" type="button" data-open-activity="${safe(activity.id)}"><span class="my-activity-icon">${activity.type === 'cards' ? '🗂️' : '✍️'}</span><span><strong>${safe(activity.title)}</strong><small>${typeLabel} · ${activity.itemsCount} тапсырма · ${date}</small></span><span class="my-activity-chevron">Толығырақ →</span></button><div class="my-activity-stats"><span><strong>${activity.completions}</strong> орындады</span><span>орташа <strong>${activity.average}%</strong></span></div><div class="my-activity-actions"><button class="btn" type="button" data-copy="${url}">Сілтемені көшіру</button><button class="btn btn-danger" type="button" data-delete-activity="${safe(activity.id)}">Өшіру</button></div></article>`;
     }).join('');
   }
 
@@ -107,13 +131,14 @@
   async function showActivityDetails(id) {
     const activity = myActivities.find((item) => item.id === id);
     if (!activity) return;
+    activeDialogActivityId = id;
     const dialog = $('myActivityDialog');
     const content = $('myActivityDialogContent');
     content.innerHTML = '<div class="activity-loading">Нәтижелер жүктеліп жатыр…</div>';
     dialog.showModal();
     try {
       const [{ results }, { stats }] = await Promise.all([API.getActivityResults(id), API.getActivity(id)]);
-      const rows = results.length ? results.map((result) => `<article class="dialog-result-row"><span class="dialog-result-avatar">${safe(String(result.name).trim().slice(0, 1).toUpperCase())}</span><span class="dialog-result-person"><strong>${safe(result.name)}</strong><small>${new Date(result.createdAt).toLocaleString()}</small></span><span class="dialog-result-score"><strong>${result.percent}%</strong><small>${result.correct}/${result.total} дұрыс</small></span></article>`).join('') : '<div class="my-activities-empty"><span>✦</span><strong>Әзірге ешкім орындаған жоқ</strong><p>Орындау сілтемесін бөліссең, келген нәтижелер осында көрінеді.</p></div>';
+      const rows = results.length ? results.map((result) => `<article class="dialog-result-row" data-result-id="${safe(result.id)}"><span class="dialog-result-avatar">${safe(String(result.name).trim().slice(0, 1).toUpperCase())}</span><span class="dialog-result-person"><strong>${safe(result.name)}</strong><small>${new Date(result.createdAt).toLocaleString()}</small></span><span class="dialog-result-score"><strong>${result.percent}%</strong><small>${result.correct}/${result.total} дұрыс</small></span><span class="dialog-result-actions"><button type="button" data-edit-result="${safe(result.id)}">Атын өзгерту</button><button type="button" data-delete-result="${safe(result.id)}">Өшіру</button></span></article>`).join('') : '<div class="my-activities-empty"><span>✦</span><strong>Әзірге ешкім орындаған жоқ</strong><p>Орындау сілтемесін бөліссең, келген нәтижелер осында көрінеді.</p></div>';
       const url = new URL(`/activities?id=${encodeURIComponent(id)}`, location.origin).href;
       content.innerHTML = `<h2 id="myActivityDialogTitle">${safe(activity.title)}</h2><p class="detail-dialog-subtitle">${activity.type === 'cards' ? 'Карточкалар жинағы' : 'Ортақ тест'} · ${activity.itemsCount} тапсырма</p><div class="dialog-result-summary"><div><strong>${stats.completions}</strong><small>орындаған адам</small></div><div><strong>${stats.average}%</strong><small>орташа нәтиже</small></div><div><strong>${results.length}</strong><small>жіберілген жұмыс</small></div></div><div class="dialog-section-head"><strong>Орындағандар</strong><span>${results.length} нәтиже</span></div><div class="dialog-results-list">${rows}</div><div class="detail-dialog-actions"><button class="btn btn-primary" type="button" data-dialog-copy="${safe(url)}">Сілтемені көшіру</button><a class="btn" href="${safe(`/activities?id=${encodeURIComponent(id)}`)}" target="_blank" rel="noopener">Тапсырманы ашу ↗</a></div>`;
     } catch (err) {
@@ -148,7 +173,7 @@
     $('publicActivityHead').hidden = false;
     $('activityTake').hidden = false;
     const cardMode = activity.type === 'cards';
-    $('activityTake').innerHTML = `<div class="take-heading"><span class="plan-kicker">${cardMode ? 'КАРТОЧКАЛАР' : 'ОРТАҚ ТЕСТ'} · ТІРКЕЛУСІЗ</span><h1>${safe(activity.title)}</h1><p>${cardMode ? `${activity.items.length} оқу карточкасы · жауапты ашып, өзіңді белгіле.` : `${activity.items.length} сұрақ · нәтижені соңында көресің.`}</p><div class="take-meta"><span>${stats.completions} адам орындады</span>${stats.completions ? `<span>Орташа ${stats.average}%</span>` : '<span>Алғашқы болып орында!</span>'}</div></div><label class="activity-label take-name">Атың <span class="required-name">(міндетті)</span><input class="input" id="participantName" maxlength="32" placeholder="Есіміңді жаз" autocomplete="nickname" required></label><div id="activityQuestionArea"></div><div class="activity-result" id="activityResult" hidden></div>`;
+    $('activityTake').innerHTML = `<div class="take-heading"><span class="plan-kicker">${cardMode ? 'КАРТОЧКАЛАР' : 'ОРТАҚ ТЕСТ'} · ТІРКЕЛУСІЗ</span><h1>${safe(activity.title)}</h1><p>${cardMode ? `${activity.items.length} оқу карточкасы · жауапты ашып, өзіңді белгіле.` : `${activity.items.length} сұрақ · нәтижені соңында көресің.`}</p><div class="take-meta"><span>${stats.completions} адам орындады</span>${stats.completions ? `<span>Орташа ${stats.average}%</span>` : '<span>Алғашқы болып орында!</span>'}<span>Бір атпен және құрылғыдан бір рет</span></div></div><label class="activity-label take-name">Атың <span class="required-name">(міндетті)</span><input class="input" id="participantName" maxlength="32" placeholder="Есіміңді жаз" autocomplete="nickname" required></label><div id="activityQuestionArea"></div><div class="activity-result" id="activityResult" hidden></div>`;
     if (cardMode) renderCard(); else renderQuestion(0);
   }
 
@@ -195,11 +220,14 @@
     }
     nameInput.setCustomValidity('');
     try {
-      const response = await API.submitActivity(publicActivity.id, { name: nameInput.value.trim(), answers });
+      const response = await API.submitActivity(publicActivity.id, { name: nameInput.value.trim(), deviceId: participantDeviceId(), answers });
       $('activityQuestionArea').hidden = true;
       resultBox.hidden = false;
       resultBox.innerHTML = `<span>ТАПСЫРМА АЯҚТАЛДЫ</span><strong>${response.result.percent}%</strong><p>${response.result.correct} / ${response.result.total} дұрыс</p><a class="btn btn-primary" href="/activities">Өзің де тапсырма жаса →</a><p class="take-success-note">Нәтиже авторға жіберілді. Тіркелудің қажеті болған жоқ.</p>`;
-    } catch (err) { status('activityResult', err.message || 'Нәтижені жіберу мүмкін болмады.', 'error'); }
+    } catch (err) {
+      resultBox.hidden = false;
+      status('activityResult', err.message || 'Нәтижені жіберу мүмкін болмады.', 'error');
+    }
   }
 
   async function loadPublicActivity(id) {
@@ -237,6 +265,16 @@
       } catch { button.textContent = 'Көшіру мүмкін болмады'; }
       return;
     }
+    const remove = event.target.closest('[data-delete-activity]');
+    if (remove) {
+      if (!window.confirm('Осы тапсырманы және оның барлық нәтижесін өшірейін бе?')) return;
+      try {
+        await API.deleteActivity(remove.dataset.deleteActivity);
+        if ($('myActivityDialog').open) $('myActivityDialog').close();
+        await loadMyActivities();
+      } catch (err) { window.alert(err.message || 'Тапсырманы өшіру мүмкін болмады.'); }
+      return;
+    }
     const open = event.target.closest('[data-open-activity]');
     if (open) showActivityDetails(open.dataset.openActivity);
   });
@@ -244,6 +282,25 @@
     if (event.target === $('myActivityDialog') || event.target.closest('[data-close-dialog]')) $('myActivityDialog').close();
     const copy = event.target.closest('[data-dialog-copy]');
     if (copy) navigator.clipboard.writeText(copy.dataset.dialogCopy).then(() => { copy.textContent = 'Көшірілді ✓'; }).catch(() => { copy.textContent = 'Көшіру мүмкін болмады'; });
+    const edit = event.target.closest('[data-edit-result]');
+    if (edit) {
+      const result = edit.closest('[data-result-id]');
+      const previousName = result.querySelector('.dialog-result-person strong').textContent;
+      const name = window.prompt('Орындаушының жаңа аты:', previousName);
+      if (name === null) return;
+      API.updateActivityResult(activeDialogActivityId, edit.dataset.editResult, name).then(() => showActivityDetails(activeDialogActivityId)).catch((err) => window.alert(err.message || 'Атын өзгерту мүмкін болмады.'));
+      return;
+    }
+    const remove = event.target.closest('[data-delete-result]');
+    if (remove) {
+      const result = remove.closest('[data-result-id]');
+      const name = result.querySelector('.dialog-result-person strong').textContent;
+      if (!window.confirm(`${name} орындаушысының нәтижесін өшірейін бе?`)) return;
+      API.deleteActivityResult(activeDialogActivityId, remove.dataset.deleteResult).then(async () => {
+        await showActivityDetails(activeDialogActivityId);
+        await loadMyActivities();
+      }).catch((err) => window.alert(err.message || 'Нәтижені өшіру мүмкін болмады.'));
+    }
   });
   $('copyActivityLink').addEventListener('click', async () => {
     try {
