@@ -116,7 +116,7 @@
     const percent = Math.round(((index + 1) / QUESTIONS.length) * 100);
     document.getElementById('careerPercent').textContent = `${percent}%`;
     document.getElementById('careerProgressBar').style.width = `${percent}%`;
-    document.getElementById('careerCategoryLabel').textContent = `${category.icon} ${category.name.toLocaleUpperCase('kk-KZ')}`;
+    document.getElementById('careerCategoryLabel').textContent = `${category.icon} ${category.name}`;
     questionEl.textContent = text;
     answersEl.innerHTML = '';
     answerLabels.forEach((label, answerIndex) => {
