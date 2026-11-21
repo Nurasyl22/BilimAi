@@ -45,7 +45,7 @@ const PAGE_FILES = new Map([
   ['/about', 'about.html'], ['/dashboard', 'dashboard.html'], ['/index', 'index.html'],
   ['/login', 'login.html'], ['/notes', 'notes.html'], ['/profile', 'profile.html'],
   ['/progress', 'progress.html'], ['/quiz', 'quiz.html'], ['/register', 'register.html'],
-  ['/tutor', 'tutor.html']
+  ['/tutor', 'tutor.html'], ['/explain', 'explain.html']
 ]);
 const PUBLIC_PAGES = new Set(['/login', '/register', '/index', '/', '/login.html', '/register.html', '/index.html']);
 
