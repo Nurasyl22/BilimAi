@@ -176,6 +176,7 @@
     { key: 'tutor', href: '/tutor', icon: 'chat', label: 'nav.tutor' },
     { key: 'notes', href: '/notes', icon: 'notes', label: 'nav.notes' },
     { key: 'quiz', href: '/quiz', icon: 'quiz', label: 'nav.quiz' },
+    { key: 'lessons', href: '/lessons', icon: 'compass', label: 'nav.lessons' },
     { key: 'career', href: '/career', icon: 'compass', label: 'nav.career' },
     { key: 'explain', href: '/explain', icon: 'notes', label: 'Түсіндіру' },
     { key: 'plan', href: '/plan', icon: 'clock', label: 'nav.plan' },

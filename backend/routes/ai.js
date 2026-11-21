@@ -19,7 +19,89 @@ const aiSettings = require('../lib/ai-settings');
 const provider = require('../lib/ai-provider');
 const { sendJson, sendError, readBody } = require('../lib/utils');
 const { getSession, parseCookies, SESSION_COOKIE } = require('../lib/auth');
-const { loadDb, saveDb } = require('../lib/store');
+const { loadDb, saveDb, getAiUsage, reserveAiUsage } = require('../lib/store');
+
+const aiWindows = new Map();
+const aiInflightUsers = new Map();
+let aiInflight = 0;
+function envNumber(name, fallback, min, max) {
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value >= min && value <= max ? value : fallback;
+}
+const AI_USER_DAILY_REQUESTS = envNumber('AI_DAILY_REQUEST_LIMIT_USER', 30, 1, 500);
+const AI_USER_MINUTE_REQUESTS = envNumber('AI_MINUTE_REQUEST_LIMIT_USER', 6, 1, 100);
+const AI_IP_MINUTE_REQUESTS = envNumber('AI_MINUTE_REQUEST_LIMIT_IP', 120, 1, 10000);
+const AI_GLOBAL_CONCURRENCY = envNumber('AI_MAX_CONCURRENT_REQUESTS', 20, 1, 500);
+const AI_DAILY_BUDGET_USD = envNumber('AI_DAILY_BUDGET_USD', 5, 0.01, 100000);
+const AI_INPUT_COST_PER_MILLION = envNumber('AI_INPUT_COST_PER_MILLION_USD', 0.1, 0, 100000);
+const AI_OUTPUT_COST_PER_MILLION = envNumber('AI_OUTPUT_COST_PER_MILLION_USD', 0.4, 0, 100000);
+
+function tashkentDateKey() {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tashkent', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function windowCount(key, now = Date.now()) {
+  const entry = aiWindows.get(key);
+  if (!entry || now - entry.startedAt >= 60_000) {
+    aiWindows.set(key, { startedAt: now, count: 0 });
+    return 0;
+  }
+  return entry.count;
+}
+
+async function reserveAiBudget(req, res, user, inputText, outputTokens) {
+  const ip = String(req.socket && req.socket.remoteAddress || 'unknown').replace(/^::ffff:/, '');
+  const userKey = String(user.user.id);
+  const userWindowKey = `user:${userKey}`;
+  const ipWindowKey = `ip:${ip}`;
+  if (windowCount(userWindowKey) >= AI_USER_MINUTE_REQUESTS || windowCount(ipWindowKey) >= AI_IP_MINUTE_REQUESTS) {
+    sendError(res, 429, 'AI сұранысы тым жиі жіберілді. Бір минуттан кейін қайталап көр.');
+    return null;
+  }
+  if (aiInflight >= AI_GLOBAL_CONCURRENCY || (aiInflightUsers.get(userKey) || 0) >= 2) {
+    sendError(res, 429, 'Қазір AI сұраныстары көп. Ағымдағы жауап біткен соң қайталап көр.');
+    return null;
+  }
+
+  const date = tashkentDateKey();
+  const inputCount = Math.ceil(String(inputText || '').length / 4);
+  const outputCount = Math.max(1, Math.min(8000, Number(outputTokens) || 1024));
+  const estimate = (inputCount * AI_INPUT_COST_PER_MILLION + outputCount * AI_OUTPUT_COST_PER_MILLION) / 1_000_000;
+  const userEntry = aiWindows.get(userWindowKey) || { startedAt: Date.now(), count: 0 };
+  const ipEntry = aiWindows.get(ipWindowKey) || { startedAt: Date.now(), count: 0 };
+  userEntry.count += 1;
+  ipEntry.count += 1;
+  aiWindows.set(userWindowKey, userEntry);
+  aiWindows.set(ipWindowKey, ipEntry);
+  if (aiWindows.size > 5000) {
+    const now = Date.now();
+    for (const [key, entry] of aiWindows) if (now - entry.startedAt >= 60_000) aiWindows.delete(key);
+  }
+  aiInflight += 1;
+  aiInflightUsers.set(userKey, (aiInflightUsers.get(userKey) || 0) + 1);
+  const finish = () => {
+    aiInflight = Math.max(0, aiInflight - 1);
+    const active = Math.max(0, (aiInflightUsers.get(userKey) || 1) - 1);
+    if (active) aiInflightUsers.set(userKey, active);
+    else aiInflightUsers.delete(userKey);
+  };
+  let reserved;
+  try {
+    reserved = await reserveAiUsage({ date, userId: userKey, inputTokens: inputCount, outputTokens: outputCount, estimatedCostUsd: estimate, userLimit: AI_USER_DAILY_REQUESTS, dailyBudgetUsd: AI_DAILY_BUDGET_USD });
+  } catch (err) {
+    finish();
+    throw err;
+  }
+  if (!reserved.ok) {
+    finish();
+    if (reserved.reason === 'user') sendError(res, 429, `AI-ды бүгін ${AI_USER_DAILY_REQUESTS} рет қолдануға болады. Лимит ертең жаңарады.`, { code: 'AI_DAILY_LIMIT' });
+    else sendError(res, 429, 'Бүгінгі ортақ AI бюджеті аяқталды. Лимит ертең жаңарады.', { code: 'AI_DAILY_BUDGET' });
+    return null;
+  }
+  return { userKey, usage: reserved.usage, global: reserved.global, outputCount, finish };
+}
 
 /* ------------------------------------------------------------ көмекші */
 
@@ -91,6 +173,11 @@ async function handleAiRoutes(req, res, url) {
   const settings = aiSettings.get();
   const missing = provider.missingFields(settings);
 
+  if (pathname === '/api/ai/usage' && method === 'GET') {
+    const usage = await getAiUsage(tashkentDateKey(), String(user.user.id));
+    return sendJson(res, 200, { ok: true, usage, limit: AI_USER_DAILY_REQUESTS, remaining: Math.max(0, AI_USER_DAILY_REQUESTS - usage.requests) });
+  }
+
   /* ---------------------------------------------- чат: SSE ағыны */
   if (pathname === '/api/ai/chat' && method === 'POST') {
     if (missing.length) {
@@ -110,6 +197,8 @@ async function handleAiRoutes(req, res, url) {
 
     const lang = ['kk', 'ru', 'en'].includes(body.lang) ? body.lang : 'kk';
     const messages = chatMessages(history, prompt, lang, String(body.mode || ''));
+    const reservation = await reserveAiBudget(req, res, user, messages.map((item) => item.content).join(' '), settings.maxTokens);
+    if (!reservation) return;
 
     // Қолданушы сұранысты тоқтатса — жоғары ағынды да тоқтатамыз.
     let clientGone = false;
@@ -150,6 +239,8 @@ async function handleAiRoutes(req, res, url) {
       return;
     } catch (err) {
       return sseError(res, err.status || 502, err.message || 'AI қатесі', err.code);
+    } finally {
+      reservation.finish();
     }
   }
 
@@ -164,6 +255,8 @@ async function handleAiRoutes(req, res, url) {
     if (!question || !correct) return sendError(res, 400, 'Сұрақ немесе дұрыс жауап жоқ.');
     const lang = ['kk', 'ru', 'en'].includes(body.lang) ? body.lang : 'kk';
     const prompt = `Тақырып: ${topic}. Сұрақ: ${question}. Оқушының жауабы: ${selected || 'жауап берілмеді'}. Дұрыс жауап: ${correct}. Неге дұрыс жауап дұрыс екенін және оқушы қай жерде қателескенін қазақ тілінде 3-5 қысқа сөйлеммен түсіндір.`;
+    const reservation = await reserveAiBudget(req, res, user, prompt, 500);
+    if (!reservation) return;
     try {
       const explanation = await provider.chat(settings, chatMessages([], prompt, lang, 'simple'), {
         temperature: Math.min(settings.temperature, 0.4), maxTokens: 500
@@ -171,6 +264,8 @@ async function handleAiRoutes(req, res, url) {
       return sendJson(res, 200, { ok: true, explanation: String(explanation).trim() });
     } catch (err) {
       return sendError(res, err.status || 502, err.message || 'AI қатесі');
+    } finally {
+      reservation.finish();
     }
   }
 
@@ -210,6 +305,9 @@ async function handleAiRoutes(req, res, url) {
       '}'
     ].join('\n');
 
+    const reservation = await reserveAiBudget(req, res, user, prompt, settings.maxTokens);
+    if (!reservation) return;
+
     try {
       const raw = await provider.chat(settings, chatMessages([], prompt, lang), {
         temperature: Math.min(settings.temperature, 0.4),
@@ -245,6 +343,8 @@ async function handleAiRoutes(req, res, url) {
       });
     } catch (err) {
       return sendError(res, err.status || 502, err.message || 'AI қатесі');
+    } finally {
+      reservation.finish();
     }
   }
 
@@ -275,6 +375,10 @@ async function handleAiRoutes(req, res, url) {
       '  ]',
       '}'
     ].join('\n');
+
+    const maxOutputTokens = Math.max(settings.maxTokens, count === 15 ? 3000 : 1200);
+    const reservation = await reserveAiBudget(req, res, user, prompt, maxOutputTokens);
+    if (!reservation) return;
 
     try {
       const raw = await provider.chat(settings, chatMessages([], prompt, lang), {
@@ -321,6 +425,8 @@ async function handleAiRoutes(req, res, url) {
       return sendJson(res, 200, { ok: true, questions });
     } catch (err) {
       return sendError(res, err.status || 502, err.message || 'AI қатесі');
+    } finally {
+      reservation.finish();
     }
   }
 

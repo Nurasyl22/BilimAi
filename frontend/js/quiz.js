@@ -70,6 +70,7 @@
 
   const preset = new URLSearchParams(location.search);
   const presetTopic = String(preset.get('topic') || '').trim();
+  const presetGrade = Number(preset.get('grade'));
 
   function setMsg(text) {
     if (msgEl) msgEl.textContent = text || '';
@@ -348,7 +349,7 @@
   }
 
   if (presetTopic && topicsWrapEl && startBtn) {
-    currentGrade = 9;
+    currentGrade = Number.isInteger(presetGrade) && presetGrade >= 5 && presetGrade <= 11 ? presetGrade : 9;
     currentSubject = String(preset.get('subject') || 'Жалпы білім');
     currentTopic = presetTopic;
     topicsWrapEl.classList.remove('hidden');

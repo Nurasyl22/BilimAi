@@ -43,7 +43,7 @@ const PUBLIC_URL = String(
 /** Сессиясыз ашылатын беттер. */
 const PAGE_FILES = new Map([
   ['/about', 'about.html'], ['/achievements', 'achievements.html'], ['/activities', 'activities.html'], ['/career', 'career.html'], ['/dashboard', 'dashboard.html'], ['/index', 'index.html'],
-  ['/login', 'login.html'], ['/notes', 'notes.html'], ['/profile', 'profile.html'], ['/plan', 'plan.html'],
+  ['/login', 'login.html'], ['/notes', 'notes.html'], ['/profile', 'profile.html'], ['/plan', 'plan.html'], ['/lessons', 'lessons.html'],
   ['/progress', 'progress.html'], ['/quiz', 'quiz.html'], ['/register', 'register.html'],
   ['/tutor', 'tutor.html'], ['/explain', 'explain.html']
 ]);
@@ -189,6 +189,21 @@ async function requestHandler(req, res) {
     });
     res.end(req.method === 'HEAD' ? undefined : body);
     return;
+  }
+
+  // Cookie пайдаланатын өзгерту сұраныстарында бөтен сайттан жіберілген
+  // Origin мен Fetch Metadata-ны қабылдамау — SameSite cookie-ге қосымша CSRF тосқауылы.
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(req.method || '').toUpperCase())) {
+    const origin = String(req.headers.origin || '').trim();
+    const site = String(req.headers['sec-fetch-site'] || '').trim().toLowerCase();
+    let originHost = '';
+    try { originHost = origin ? new URL(origin).host.toLowerCase() : ''; } catch { originHost = 'invalid'; }
+    const requestHost = String(req.headers.host || '').toLowerCase();
+    if ((origin && originHost !== requestHost) || site === 'cross-site') {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: false, error: 'Қауіпсіздік тексеруі өтпеді. Бетті жаңартып қайталап көр.' }));
+      return;
+    }
   }
 
   /* ------------------------------------------------------------ API */
@@ -378,7 +393,11 @@ async function start() {
     closing = true;
     console.log(`\n  ${signal} — сервер жабылып жатыр…`);
     server.close(async () => {
-      await store.close();
+      try {
+        await store.close();
+      } catch (err) {
+        console.error('[server] жабыларда дерекқор жазуын аяқтау мүмкін болмады:', err.message);
+      }
       process.exit(0);
     });
     setTimeout(() => process.exit(0), 8000).unref();

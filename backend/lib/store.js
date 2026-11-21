@@ -140,6 +140,7 @@ function saveDb() {
     .catch((err) => {
       lastError = err;
       console.error('[store] дерекқорға жазу сәтсіз:', err.message);
+      throw err;
     });
   return saveQueue;
 }
@@ -222,6 +223,19 @@ async function bootOnce() {
      )`
   );
 
+  await pool.query(
+    `CREATE TABLE IF NOT EXISTS ai_usage_daily (
+       usage_date DATE NOT NULL,
+       user_id TEXT NOT NULL,
+       requests INTEGER NOT NULL DEFAULT 0,
+       input_tokens BIGINT NOT NULL DEFAULT 0,
+       output_tokens BIGINT NOT NULL DEFAULT 0,
+       estimated_cost_usd NUMERIC(14, 8) NOT NULL DEFAULT 0,
+       PRIMARY KEY (usage_date, user_id)
+     )`
+  );
+  await pool.query('DELETE FROM ai_usage_daily WHERE usage_date < CURRENT_DATE - 30');
+
   const found = await pool.query('SELECT state_value FROM app_state WHERE state_key = $1', [STATE_KEY]);
 
   if (found.rows.length) {
@@ -295,10 +309,85 @@ function status() {
 }
 
 async function close() {
-  await flush();
-  if (pool) await pool.end().catch(() => {});
-  pool = null;
-  ready = false;
+  try {
+    await flush();
+  } finally {
+    if (pool) await pool.end().catch(() => {});
+    pool = null;
+    ready = false;
+  }
+}
+
+/** AI тәуліктік шегін PostgreSQL транзакциясында ортақ түрде резервтейді. */
+async function reserveAiUsage({ date, userId, inputTokens, outputTokens, estimatedCostUsd, userLimit, dailyBudgetUsd }) {
+  if (!pool || !ready) throw new Error('AI лимитін сақтау үшін дерекқор дайын болуы керек.');
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const userResult = await client.query(
+      `INSERT INTO ai_usage_daily (usage_date, user_id, requests, input_tokens, output_tokens, estimated_cost_usd)
+       VALUES ($1::date, $2, 1, $3, $4, $5)
+       ON CONFLICT (usage_date, user_id) DO UPDATE SET
+         requests = ai_usage_daily.requests + 1,
+         input_tokens = ai_usage_daily.input_tokens + EXCLUDED.input_tokens,
+         output_tokens = ai_usage_daily.output_tokens + EXCLUDED.output_tokens,
+         estimated_cost_usd = ai_usage_daily.estimated_cost_usd + EXCLUDED.estimated_cost_usd
+       WHERE ai_usage_daily.requests < $6
+       RETURNING requests, input_tokens, output_tokens, estimated_cost_usd`,
+      [date, userId, inputTokens, outputTokens, estimatedCostUsd, userLimit]
+    );
+    if (!userResult.rows.length) {
+      await client.query('ROLLBACK');
+      return { ok: false, reason: 'user' };
+    }
+
+    const globalResult = await client.query(
+      `INSERT INTO ai_usage_daily (usage_date, user_id, requests, input_tokens, output_tokens, estimated_cost_usd)
+       SELECT $1::date, '__global__', 1, $2, $3, $4
+       WHERE $4 <= $5
+       ON CONFLICT (usage_date, user_id) DO UPDATE SET
+         requests = ai_usage_daily.requests + 1,
+         input_tokens = ai_usage_daily.input_tokens + EXCLUDED.input_tokens,
+         output_tokens = ai_usage_daily.output_tokens + EXCLUDED.output_tokens,
+         estimated_cost_usd = ai_usage_daily.estimated_cost_usd + EXCLUDED.estimated_cost_usd
+       WHERE ai_usage_daily.estimated_cost_usd + EXCLUDED.estimated_cost_usd <= $5
+       RETURNING requests, input_tokens, output_tokens, estimated_cost_usd`,
+      [date, inputTokens, outputTokens, estimatedCostUsd, dailyBudgetUsd]
+    );
+    if (!globalResult.rows.length) {
+      await client.query('ROLLBACK');
+      return { ok: false, reason: 'budget' };
+    }
+    await client.query('COMMIT');
+    const normalizeUsage = (row) => ({
+      requests: Number(row.requests) || 0,
+      inputTokens: Number(row.input_tokens) || 0,
+      outputTokens: Number(row.output_tokens) || 0,
+      estimatedCostUsd: Number(row.estimated_cost_usd) || 0
+    });
+    return { ok: true, usage: normalizeUsage(userResult.rows[0]), global: normalizeUsage(globalResult.rows[0]) };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function getAiUsage(date, userId) {
+  if (!pool || !ready) throw new Error('AI есебін алу үшін дерекқор дайын болуы керек.');
+  const found = await pool.query(
+    `SELECT requests, input_tokens, output_tokens, estimated_cost_usd
+     FROM ai_usage_daily WHERE usage_date = $1::date AND user_id = $2`,
+    [date, userId]
+  );
+  const row = found.rows[0];
+  return row ? {
+    requests: Number(row.requests) || 0,
+    inputTokens: Number(row.input_tokens) || 0,
+    outputTokens: Number(row.output_tokens) || 0,
+    estimatedCostUsd: Number(row.estimated_cost_usd) || 0
+  } : { requests: 0, inputTokens: 0, outputTokens: 0, estimatedCostUsd: 0 };
 }
 
 module.exports = {
@@ -309,6 +398,8 @@ module.exports = {
   ping,
   status,
   close,
+  reserveAiUsage,
+  getAiUsage,
   createPool,
   STATE_KEY
 };

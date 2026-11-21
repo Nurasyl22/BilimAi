@@ -78,7 +78,9 @@ function getSession(token) {
   if (!session) return null;
   if (Date.parse(session.expiresAt) < Date.now()) {
     delete db.sessions[token];
-    saveDb();
+    // Бұл синхронды сессия оқу жолынан шақырылады: қатені журналға қалдырып,
+    // фондық rejection-ды өңде. Күте алатын жазулар saveDb қатесін шақырушыға береді.
+    saveDb().catch(() => {});
     return null;
   }
   const user = db.users.find((u) => u.id === session.userId);

@@ -47,6 +47,7 @@ const IGNORED_DIRS = new Set([
   '.pytest_cache',
   '.idea',
   '.vscode',
+  'copies',
   STATE_DIR
 ]);
 
