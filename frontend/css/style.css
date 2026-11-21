@@ -2966,6 +2966,8 @@ select option { background: #fff; color: var(--ink); }
 }
 
 .landing-card {
+  display:flex;
+  flex-direction:column;
   padding: 20px;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -2980,9 +2982,14 @@ select option { background: #fff; color: var(--ink); }
 }
 .landing-card-featured { border-color: #b9dcf4; background: linear-gradient(145deg, #fff, #f1f9ff); }
 .landing-card-icon.blue { color: #1878b5; background: #e5f3fd; }
+.landing-card-icon.violet { color:#6941c6; background:#f0eaff; }
+.landing-card-icon.green { color:#087a52; background:#e7f8ef; }
+.landing-card-icon.orange { color:#b45309; background:#fff3df; }
+.landing-card-icon.rose { color:#be3659; background:#fff0f2; }
+.landing-card-link { display:inline-flex; align-self:flex-start; margin-top:14px; color:var(--accent); font-size:11px; font-weight:700; }.landing-card-link:hover { text-decoration:underline; }
 .landing-section-loop { padding-top: 28px; padding-bottom: 28px; background: #f5faff; }
 .landing-loop-banner { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 25px 28px; background: linear-gradient(120deg, #e8f5ff, #f7fbff); border: 1px solid #d4eafa; border-radius: 18px; }
-.landing-loop-actions { display:flex; align-items:center; }
+.landing-loop-actions { display:flex; align-items:center; gap:8px; }
 .landing-loop-banner .landing-h2 { margin-bottom: 5px; }.landing-loop-banner .landing-sub { margin-bottom: 0; }
 
 .landing-card h3 {
@@ -2992,6 +2999,7 @@ select option { background: #fff; color: var(--ink); }
 }
 
 .landing-card p {
+  flex: 1;
   margin: 0;
   color: var(--muted);
   font-size: 12px;
@@ -3010,7 +3018,7 @@ select option { background: #fff; color: var(--ink); }
 
 .landing-steps {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 14px;
 }
 
@@ -3117,7 +3125,7 @@ select option { background: #fff; color: var(--ink); }
 /* ------------------------------------------- бейімделгіш */
 @media (max-width: 1024px) {
   .landing-cards { grid-template-columns: repeat(2, 1fr); }
-  .landing-steps { grid-template-columns: 1fr; }
+  .landing-steps { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-width: 900px) {
@@ -3128,6 +3136,7 @@ select option { background: #fff; color: var(--ink); }
 
 @media (max-width: 640px) {
   .landing-cards { grid-template-columns: 1fr; }
+  .landing-steps { grid-template-columns: 1fr; }
   .landing-header-actions .lang-wrap { display: none; }
   .landing-btn-ghost { display: none; }
 }
