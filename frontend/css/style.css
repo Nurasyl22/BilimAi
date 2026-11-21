@@ -1865,6 +1865,7 @@ select option { background: #fff; color: var(--ink); }
 .about-loop { display: grid; grid-template-columns: minmax(180px, .65fr) 1.35fr; gap: 20px; align-items: center; margin-top: 16px; padding: 20px; color: #17324b; background: linear-gradient(135deg, #f3f9ff, #eaf5ff); border: 1px solid #dcecf8; border-radius: var(--radius-lg); }
 .about-loop h2 { margin: 4px 0 6px; font-size: 18px; letter-spacing: -.3px; }.about-loop p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .about-loop-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }.about-loop-grid article { position: relative; min-height: 112px; padding: 11px; background: #fff; border: 1px solid #d5e9f6; border-radius: 10px; }.about-loop-grid b { position: absolute; top: 8px; right: 9px; color: #9bb1c0; font-size: 9px; }.about-loop-grid span { display: block; margin-bottom: 9px; font-size: 20px; }.about-loop-grid strong,.about-loop-grid small { display: block; }.about-loop-grid strong { font-size: 11px; }.about-loop-grid small { margin-top: 4px; color: var(--muted); font-size: 9.5px; line-height: 1.35; }
+.about-author { display: flex; gap: 16px; align-items: flex-start; margin-top: 16px; padding: 20px; background: linear-gradient(135deg, #182b43, #274f70); color: #fff; border-radius: var(--radius-lg); box-shadow: 0 10px 25px rgba(24, 43, 67, .14); }.about-author-mark { display: grid; flex: 0 0 auto; place-items: center; width: 48px; height: 48px; color: #1b4f77; font-size: 25px; font-weight: 800; background: #dff3ff; border-radius: 14px; }.about-author h2 { margin: 4px 0 7px; font-size: 17px; }.about-author p { max-width: 680px; margin: 0; color: #d5e6f1; font-size: 11.5px; line-height: 1.6; }.about-author .about-hero-kicker { color: #91d7ff; }.about-tech { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }.about-tech span { padding: 4px 8px; color: #d9f1ff; font-size: 9px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.17); border-radius: 99px; }
 
 .about-points {
   display: grid;
@@ -3097,6 +3098,7 @@ select option { background: #fff; color: var(--ink); }
   .about-hero h1 { font-size: 19px; }
   .about-loop { grid-template-columns: 1fr; padding: 15px; }
   .about-loop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-author { gap: 11px; padding: 15px; }.about-author-mark { width: 38px; height: 38px; font-size: 20px; border-radius: 11px; }.about-author h2 { font-size: 15px; }
   .landing-loop-banner { align-items: flex-start; flex-direction: column; padding: 20px; }
 }
 
