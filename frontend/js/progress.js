@@ -23,6 +23,14 @@
   const mistakesEl = document.getElementById('mistakesList');
   const retryEl = document.getElementById('mistakesRetry');
   const weeklyReportEl = document.getElementById('weeklyReport');
+  const loopInteractionEl = document.getElementById('loopInteraction');
+  const loopInteractionMetricEl = document.getElementById('loopInteractionMetric');
+  const loopAnalysisEl = document.getElementById('loopAnalysis');
+  const loopAnalysisMetricEl = document.getElementById('loopAnalysisMetric');
+  const loopNextStepEl = document.getElementById('loopNextStep');
+  const loopNextLinkEl = document.getElementById('loopNextLink');
+  const loopMasteryEl = document.getElementById('loopMastery');
+  const loopMasteryMetricEl = document.getElementById('loopMasteryMetric');
   const searchInput = document.getElementById('learningSearch');
   const searchResultsEl = document.getElementById('searchResults');
   let currentProgress = null;
@@ -34,6 +42,7 @@
 
   function renderExtras(progress) {
     const quizzes = progress.quizzes || [];
+    const notesCreated = Number(progress.notesCreated) || 0;
     const weekly = thisWeek(quizzes);
     const goals = { dailyMinutes: 20, weeklyTests: 3, ...(progress.goals || {}) };
     if (dailyMinutesEl) dailyMinutesEl.value = String(goals.dailyMinutes);
@@ -59,6 +68,32 @@
       topics.set(key, previous);
     });
     const ranked = [...topics.values()].sort((a, b) => (b.sum / b.count) - (a.sum / a.count)).slice(0, 8);
+    const weakTopic = [...topics.values()].sort((a, b) => (a.sum / a.count) - (b.sum / b.count))[0];
+    const mastered = [...topics.values()].filter((item) => item.count >= 2 && item.sum / item.count >= 80).length;
+    const average = UiKit.averagePercent(progress);
+
+    if (loopInteractionEl) loopInteractionEl.textContent = quizzes.length
+      ? 'Тесттер мен конспекттерің оқу барысын көрсетіп отыр.'
+      : 'Алғашқы тестіңді бастап, біліміңді байқап көр.';
+    if (loopInteractionMetricEl) loopInteractionMetricEl.textContent = `${quizzes.length} тест · ${notesCreated} конспект`;
+    if (loopAnalysisEl) loopAnalysisEl.textContent = quizzes.length
+      ? `${quizzes.length} нәтиже бойынша мықты және қайталау керек тұстар анықталды.`
+      : 'Бірінші тесттен кейін AI оқу деңгейіңді талдайды.';
+    if (loopAnalysisMetricEl) loopAnalysisMetricEl.textContent = quizzes.length
+      ? `Орташа нәтиже · ${average}%`
+      : 'Әзірге дерек жоқ';
+    if (loopNextStepEl) loopNextStepEl.textContent = weakTopic
+      ? `${weakTopic.subject || 'Пән'} · ${weakTopic.topic || 'Тақырып'} бойынша қайтала.`
+      : 'Тесттен кейін саған лайық келесі жаттығу ұсынылады.';
+    if (loopNextLinkEl && weakTopic) {
+      loopNextLinkEl.href = `/quiz?topic=${encodeURIComponent(weakTopic.topic || '')}&subject=${encodeURIComponent(weakTopic.subject || '')}`;
+      loopNextLinkEl.textContent = 'Осы тақырыпты қайталау ↗';
+    }
+    if (loopMasteryEl) loopMasteryEl.textContent = mastered
+      ? `${mastered} тақырыпта тұрақты жоғары нәтиже көрсеттің.`
+      : 'Тақырыпты меңгеру үшін тестті қайталап, 80%+ нәтижеге жет.';
+    if (loopMasteryMetricEl) loopMasteryMetricEl.textContent = `${mastered} тақырып бекіді`;
+
     if (masteryEl) masteryEl.innerHTML = ranked.length ? ranked.map((item) => {
       const value = Math.round(item.sum / item.count);
       return `<div class="mastery-row"><div><strong>${UiKit.escapeHtml(item.subject || 'Жалпы тест')}</strong><small>${UiKit.escapeHtml(item.topic || 'Тақырып')}</small></div><span>${value}%</span><i><b style="width:${value}%"></b></i></div>`;

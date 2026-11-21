@@ -1558,6 +1558,21 @@ select option { background: #fff; color: var(--ink); }
 }
 
 .progress-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.mastery-loop { margin: 0 0 16px; padding: 19px; overflow: hidden; color: #17324b; background: linear-gradient(135deg, #f4faff, #edf6ff); border: 1px solid #dcecf8; border-radius: var(--radius-lg); }
+.mastery-loop-heading { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.mastery-loop-kicker { color: #2472a7; font-size: 9px; font-weight: 800; letter-spacing: 1.5px; }
+.mastery-loop-heading h2 { margin: 3px 0 0; font-size: 19px; letter-spacing: -.35px; }
+.mastery-loop-heading > p { margin: 0 0 2px; color: #5d7182; font-size: 11px; }
+.mastery-loop-steps { display: grid; grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr) 20px minmax(0, 1fr) 20px minmax(0, 1fr); align-items: stretch; gap: 8px; }
+.mastery-step { position: relative; min-width: 0; min-height: 181px; padding: 15px 13px 12px; background: rgba(255,255,255,.94); border: 2px solid #3b91c8; border-radius: 14px; box-shadow: 0 5px 13px rgba(23,68,100,.07); }
+.mastery-step-number { position: absolute; top: 11px; right: 12px; color: #91a6b6; font-size: 9px; font-weight: 800; letter-spacing: .6px; }
+.mastery-step-icon { display: grid; place-items: center; width: 37px; height: 37px; margin-bottom: 8px; font-size: 21px; background: #e9f5fd; border-radius: 11px; }
+.mastery-step h3 { margin: 0 0 5px; color: #18364e; font-size: 13px; line-height: 1.25; }
+.mastery-step p { min-height: 37px; margin: 0 0 9px; color: #617486; font-size: 10.5px; line-height: 1.45; }
+.mastery-step-metric { display: block; padding-top: 7px; color: #1876ae; font-size: 9.5px; font-weight: 750; border-top: 1px solid #e4eef5; }
+.mastery-step-link { display: inline-flex; align-items: center; gap: 5px; color: #126da5; font-size: 10px; font-weight: 750; text-decoration: none; }
+.mastery-step-link:hover { color: #0a4b78; text-decoration: underline; }
+.mastery-loop-arrow { display: grid; place-items: center; color: #5896bd; font-size: 24px; font-weight: 400; }
 .card-copy { margin: -4px 0 12px; color: var(--muted); font-size: 11.5px; }
 .goal-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 11px; }
 .goal-fields label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 11px; }
@@ -3004,6 +3019,16 @@ select option { background: #fff; color: var(--ink); }
 
   .page-intro h1 { font-size: 21px; }
   .page-intro { margin-bottom: 13px; }
+
+  .mastery-loop { padding: 14px; }
+  .mastery-loop-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .mastery-loop-heading h2 { font-size: 17px; }
+  .mastery-loop-steps { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .mastery-step { min-height: 0; padding: 12px; }
+  .mastery-step-icon { float: left; margin: 0 10px 8px 0; }
+  .mastery-step h3 { min-height: 37px; padding-top: 3px; }
+  .mastery-step p { clear: both; min-height: 0; }
+  .mastery-loop-arrow { height: 18px; transform: rotate(90deg); font-size: 20px; }
 
   .welcome { padding: 18px; border-radius: var(--radius-lg); }
   .welcome h1 { font-size: 20px; }
