@@ -142,7 +142,10 @@
   function readHistory() {
     try {
       const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      history = Array.isArray(saved) ? saved.filter((item) => item && item.id && item.totals).slice(0, 30) : [];
+      history = Array.isArray(saved) ? saved.filter((item) => item && item.id && item.totals).slice(0, 30).map((item) => ({
+        ...item,
+        careerNames: Array.isArray(item.careerNames) ? item.careerNames : getRecommendedCareers(item.totals)
+      })) : [];
     } catch { history = []; }
     renderHistory();
   }
@@ -158,8 +161,15 @@
       const top = Object.entries(item.totals).filter(([key]) => CATEGORIES[key]).sort((a, b) => b[1] - a[1]).slice(0, 3);
       const date = new Date(item.completedAt);
       const dateLabel = Number.isNaN(date.getTime()) ? 'Күні белгісіз' : date.toLocaleDateString();
-      return `<article class="career-history-item"><div class="career-history-date">${dateLabel}</div><div class="career-history-directions">${top.map(([key]) => `<span>${CATEGORIES[key].icon} ${CATEGORIES[key].name}</span>`).join('')}</div><button class="btn career-history-open" type="button" data-history-id="${UiKit.escapeHtml(String(item.id))}">Нәтижені ашу →</button></article>`;
+      const careers = Array.isArray(item.careerNames) ? item.careerNames : getRecommendedCareers(item.totals);
+      return `<article class="career-history-item"><div class="career-history-date">${dateLabel}</div><div class="career-history-directions">${top.map(([key]) => `<span>${CATEGORIES[key].icon} ${CATEGORIES[key].name}</span>`).join('')}</div><button class="btn career-history-open" type="button" data-history-id="${UiKit.escapeHtml(String(item.id))}">Нәтижені ашу →</button><div class="career-history-jobs"><strong>Ұсынылған мамандықтар:</strong><div>${careers.map((name) => `<span>${UiKit.escapeHtml(String(name))}</span>`).join('')}</div></div></article>`;
     }).join('');
+  }
+
+  function getRecommendedCareers(totals) {
+    return Object.entries(totals || {}).filter(([key]) => CATEGORIES[key])
+      .sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 3)
+      .flatMap(([key]) => CATEGORIES[key].jobs.map(([name]) => name));
   }
 
   function showResults(totals, recordResult = false) {
@@ -184,7 +194,7 @@
     intro.classList.add('hidden');
     results.classList.remove('hidden');
     if (recordResult) {
-      const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, completedAt: new Date().toISOString(), totals };
+      const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, completedAt: new Date().toISOString(), totals, careerNames: getRecommendedCareers(totals) };
       history.unshift(entry);
       history = history.slice(0, 30);
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* тарихты сақтау мүмкін болмаса да нәтижені көрсетеміз */ }
@@ -239,7 +249,7 @@
     if (saved && saved.completed && saved.totals && answers.every(Boolean)) {
       // Бұрынғы бір-нәтижелік форматтан тарих тізіміне бір рет көшіру.
       if (!history.length) {
-        history.unshift({ id: saved.resultId || `${Date.now()}-migrated`, completedAt: saved.completedAt || new Date().toISOString(), totals: saved.totals });
+        history.unshift({ id: saved.resultId || `${Date.now()}-migrated`, completedAt: saved.completedAt || new Date().toISOString(), totals: saved.totals, careerNames: getRecommendedCareers(saved.totals) });
         try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* көшіру сәтсіз болса да нәтижені аша береміз */ }
         renderHistory();
       }

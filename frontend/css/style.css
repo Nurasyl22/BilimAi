@@ -3379,4 +3379,8 @@ select option { background: #fff; color: var(--ink); }
 .career-history-directions { display:flex; flex-wrap:wrap; gap:6px; }
 .career-history-directions span { padding:5px 7px; color:#4b5e7b; font-size:10px; background:#fff; border:1px solid var(--line); border-radius:999px; }
 .career-history-open { padding:7px 9px; font-size:10px; }
+.career-history-jobs { grid-column:1/-1; padding-top:9px; border-top:1px solid #e6ebf3; }
+.career-history-jobs strong { display:block; margin-bottom:7px; color:var(--ink-2); font-size:10px; }
+.career-history-jobs>div { display:flex; flex-wrap:wrap; gap:6px; }
+.career-history-jobs span { padding:5px 8px; color:#334767; font-size:10px; background:#fff; border:1px solid #e2e8f2; border-radius:999px; }
 @media(max-width:700px) { .career-history-item { grid-template-columns:1fr; gap:8px; }.career-history-open { justify-self:start; } }
