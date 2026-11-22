@@ -82,11 +82,14 @@
             : item.type === 'cards'
               ? I18n.t('game.type.cards')
               : I18n.t('dashboard.row.game');
+        const hasQuizLink = item.quizId && item.type === 'quiz';
+        const quizUrl = hasQuizLink ? `/quiz?id=${encodeURIComponent(item.quizId)}` : '';
         return `
           <div class="recent-row">
             <span class="dot" aria-hidden="true" style="background:${percent >= 80 ? 'var(--green)' : percent >= 50 ? 'var(--orange)' : 'var(--rose)'}"></span>
             <span>${UiKit.escapeHtml(typeLabel)} · ${UiKit.escapeHtml(item.title)}</span>
             <time datetime="${UiKit.escapeHtml(item.date)}">${UiKit.escapeHtml(UiKit.formatDate(item.date, { short: true }))} · ${UiKit.escapeHtml(UiKit.formatTime(item.date))}</time>
+            ${hasQuizLink ? `<a class="recent-row-link" href="${quizUrl}" title="${I18n.t('dashboard.row.quizLink')}" aria-label="${I18n.t('dashboard.row.quizLink')}">🔗</a>` : ''}
           </div>
         `;
       })

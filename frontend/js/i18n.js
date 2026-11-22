@@ -93,6 +93,7 @@
       'dashboard.action.profile.text': 'Сыныбың мен оқу мақсатыңды ретте',
       'dashboard.row.quiz': 'Тест тапсырылды',
       'dashboard.row.notes': 'Конспект жасалды',
+      'dashboard.row.quizLink': 'Тест сілтемесі',
 
       /* AI мұғалім */
       'tutor.head.name': 'BilimAI мұғалім',
@@ -146,6 +147,9 @@
       'quiz.next': 'Келесі сұрақ',
       'quiz.back': 'Артқа',
       'quiz.finish': 'Нәтижені көру',
+      'quiz.url.copy': 'Сілтемені көшіру',
+      'quiz.url.copied': 'Көшірілді!',
+      'quiz.resuming': 'Жалғастырылуда…',
       'quiz.pick.hint': 'Жауапты таңда',
       'quiz.result.caption': 'Бес сұрақтың нәтижесі',
       'quiz.result.saved': 'Нәтиже профиліңе сақталды',
@@ -381,6 +385,7 @@
       'game.stat.lastPlayed': 'Соңғы ойын',
       'game.history.title': 'Ойын тарихы',
       'game.history.empty': 'Әзірге бір де бір ойын ойналмаған.',
+      'game.history.view': 'Көру',
       'dashboard.card.games': 'Соңғы ойындар',
       'dashboard.empty.games': 'Әзірге ойын жоқ.',
       'dashboard.row.game': 'Ойын'
@@ -459,6 +464,7 @@
       'dashboard.action.profile.text': 'Выбери класс и учебную цель',
       'dashboard.row.quiz': 'Тест пройден',
       'dashboard.row.notes': 'Конспект создан',
+      'dashboard.row.quizLink': 'Ссылка на тест',
 
       'tutor.head.name': 'BilimAI учитель',
       'tutor.head.status': 'Онлайн · бесплатно',
@@ -509,6 +515,9 @@
       'quiz.next': 'Следующий вопрос',
       'quiz.back': 'Назад',
       'quiz.finish': 'Посмотреть результат',
+      'quiz.url.copy': 'Скопировать ссылку',
+      'quiz.url.copied': 'Скопировано!',
+      'quiz.resuming': 'Восстанавливаю…',
       'quiz.pick.hint': 'Выбери ответ',
       'quiz.result.caption': 'Результат по пяти вопросам',
       'quiz.result.saved': 'Результат сохранён в профиле',
@@ -740,6 +749,7 @@
       'game.stat.lastPlayed': 'Последняя игра',
       'game.history.title': 'История игр',
       'game.history.empty': 'Пока нет ни одной игры.',
+      'game.history.view': 'Посмотреть',
       'dashboard.card.games': 'Последние игры',
       'dashboard.empty.games': 'Игр пока нет.',
       'dashboard.row.game': 'Игра'
@@ -818,6 +828,7 @@
       'dashboard.action.profile.text': 'Set your grade and study goals',
       'dashboard.row.quiz': 'Quiz completed',
       'dashboard.row.notes': 'Notes created',
+      'dashboard.row.quizLink': 'Quiz link',
 
       'tutor.head.name': 'BilimAI teacher',
       'tutor.head.status': 'Online · free',
@@ -868,6 +879,9 @@
       'quiz.next': 'Next question',
       'quiz.back': 'Back',
       'quiz.finish': 'See result',
+      'quiz.url.copy': 'Copy link',
+      'quiz.url.copied': 'Copied!',
+      'quiz.resuming': 'Restoring…',
       'quiz.pick.hint': 'Pick an answer',
       'quiz.result.caption': 'Result across five questions',
       'quiz.result.saved': 'Result saved to your profile',
@@ -1099,6 +1113,7 @@
       'game.stat.lastPlayed': 'Last played',
       'game.history.title': 'Game History',
       'game.history.empty': 'No games played yet.',
+      'game.history.view': 'View',
       'dashboard.card.games': 'Recent games',
       'dashboard.empty.games': 'No games yet.',
       'dashboard.row.game': 'Game'

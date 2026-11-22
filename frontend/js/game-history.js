@@ -130,6 +130,8 @@
       const time = UiKit.formatTime(item.date);
       const score = Number(item.score) || 0;
       const total = Number(item.total) || 0;
+      const hasQuizLink = item.quizId && item.type === 'quiz';
+      const quizUrl = hasQuizLink ? `/quiz?id=${encodeURIComponent(item.quizId)}` : '';
 
       return `
         <div class="history-item game-history-item">
@@ -144,6 +146,7 @@
             <div class="progress-bar"><span style="width:${percent}%"></span></div>
           </div>
           <span class="history-score">${percent}%</span>
+          ${hasQuizLink ? `<a class="btn history-view-link" href="${quizUrl}" data-i18n="game.history.view">${I18n.t('game.history.view')}</a>` : ''}
         </div>
       `;
     }).join('');

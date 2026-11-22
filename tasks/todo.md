@@ -1,37 +1,74 @@
-# Task List: Game History Implementation
+# Task List: Unique Quiz URLs and Per-Game Persistence
 
-## Phase 1: Foundation
-- [ ] Task 1: Add gameHistory field to baseProgress() in utils.js
-- [ ] Task 2: Create GET /api/game-history endpoint  
-- [ ] Task 3: Create POST /api/game-history endpoint
-- [ ] Task 4: Create GET /api/game-history/:id endpoint
+## Phase 1: Backend
 
-**Checkpoint:** Backend ready, can store/retrieve game history records
+- [ ] **Task 1**: Store quiz ID on in-progress state (`POST /api/quiz/save-state`)
+  - Generate UUID, attach to `progress.currentQuiz`
+  - Return ID in `GET /api/quiz/current`
+  - Files: `backend/routes/api.js`
 
-## Phase 2: Frontend Core
-- [ ] Task 5: Add gameHistory API methods to common.js
-- [ ] Task 6: Create game-history.html page structure
-- [ ] Task 7: Create game-history.js with rendering logic
+- [ ] **Task 2**: Enrich `GET /api/progress/quiz/:id` response with `isInProgress` flag
+  - Merge in-progress state data if quiz is not yet finished
+  - Files: `backend/routes/api.js`
 
-**Checkpoint:** Page renders, shows empty state correctly
+- [ ] **Task 3**: Link gameHistory entries to quiz ID
+  - Save `entry.id` (from quizzes array) as `quizId` in gameHistory records
+  - Files: `backend/routes/api.js`
 
-## Phase 3: UI Polish
-- [ ] Task 8: Add i18n translations (kk/ru/en)
-- [ ] Task 9: Add CSS styles for game history page
-- [ ] Task 10: Connect to sidebar navigation
+**Checkpoint Backend:** `node --check` passes, no regressions in existing endpoints
 
-**Checkpoint:** Bilingual support works, styling matches site
+---
 
-## Phase 4: Integration
-- [ ] Task 11: Add auto-save trigger on quiz completion
-- [ ] Task 12: Update dashboard to show recent games
-- [ ] Task 13: Add search/filter/sort functionality
+## Phase 2: Frontend
 
-**Checkpoint:** Full feature working end-to-end
+- [ ] **Task 4**: Parse `?id=` URL param and load matching quiz
+  - Read from `location.search` at startup
+  - Call `/api/progress/quiz/<id>`
+  - Branch: resume in-progress vs show completed results
+  - Files: `frontend/js/quiz.js`
 
-## Verification Steps
-- [ ] Run backend tests (if any exist)
-- [ ] Test API endpoints manually or with curl
-- [ ] Verify frontend loads without errors
-- [ ] Check mobile responsiveness
-- [ ] Confirm no regressions in existing pages
+- [ ] **Task 5**: Render shareable link in quiz results
+  - Display `/quiz?id=<uuid>` on results card
+  - Add "Copy link" button with feedback
+  - Files: `frontend/js/quiz.js`
+
+- [ ] **Task 6**: Update game-history.js to link back
+  - Add "View" button for entries with `quizId`
+  - Navigate to `/quiz?id=<quizId>`
+  - Files: `frontend/js/game-history.js`
+
+**Checkpoint Frontend:** `node --check frontend/js/*.js` passes
+
+---
+
+## Phase 3: Integration & Polish
+
+- [ ] **Task 7**: Auto-set `window.quizCurrentId` on quiz completion
+  - Capture `entry.id` from saveQuiz response
+  - Use for link rendering
+  - Files: `frontend/js/quiz.js`
+
+- [ ] **Task 8**: Add i18n translations (kk/ru/en)
+  - `quiz.url.copy`, `quiz.url.copied`, `quiz.resume`, `dashboard.row.quizLink`
+  - Files: `frontend/js/i18n.js`
+
+- [ ] **Task 9**: Dashboard gameHistory rows show direct link
+  - Add link icon next to each game
+  - Navigate to `/quiz?id=<id>`
+  - Files: `frontend/js/dashboard.js`
+
+**Checkpoint Complete:** Full end-to-end flow verified
+
+---
+
+## Manual Verification Checklist
+
+- [ ] Start server, log in
+- [ ] Take a quiz → see unique URL on results screen
+- [ ] Copy URL, open in new tab → quiz loads with full results
+- [ ] Start a quiz, navigate away, come back via `/quiz?id=<id>` → resumes at correct question
+- [ ] Open game-history page → entries with quizId have working links
+- [ ] Open dashboard → recent games have working links
+- [ ] Switch language (kk/ru/en) → all new strings translate correctly
+- [ ] Old URLs (without ?id) still work as before
+- [ ] Run: `node --check backend/routes/api.js && node --check frontend/js/quiz.js && node --check frontend/js/dashboard.js && node --check frontend/js/game-history.js && node --check frontend/js/i18n.js`

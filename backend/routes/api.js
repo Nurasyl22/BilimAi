@@ -648,8 +648,13 @@ async function handleApi(req, res, url) {
     const quiz = allQuizzes.find((q) => q.id === quizId);
     if (!quiz) return sendError(res, 404, 'Quiz not found');
 
+    // Check if there is an in-progress session for this quiz
+    const progress = await getProgress(db2, userId);
+    const currentState = progress.currentQuiz;
+    const isInProgress = !!currentState && currentState.id === quizId;
+
     // Allow access only if the quiz belongs to the user
-    return sendJson(res, 200, { ok: true, quiz });
+    return sendJson(res, 200, { ok: true, quiz, isInProgress, ...(isInProgress ? { currentState } : {}) });
   }
 
   /* ------------------------------------------------ notes counter */
@@ -701,6 +706,7 @@ async function handleApi(req, res, url) {
       total,
       percent,
       result: body.result || '',
+      quizId: body.quizId || null,
       date: new Date().toISOString()
     };
     progress.gameHistory.unshift(entry);
@@ -811,6 +817,7 @@ async function handleApi(req, res, url) {
     if (!Number.isInteger(score) || score < 0 || score > questions.length) return sendError(res, 400, 'Ұпай жарамсыз.');
 
     progress.currentQuiz = {
+      id: crypto.randomUUID(),
       grade,
       subject,
       topic,
@@ -829,7 +836,7 @@ async function handleApi(req, res, url) {
     };
     progress.lastUpdatedAt = new Date().toISOString();
     await saveDb();
-    return sendJson(res, 200, { ok: true });
+    return sendJson(res, 200, { ok: true, quizId: progress.currentQuiz.id });
   }
 
   // Helper: get recommended careers from totals (copied from frontend logic)

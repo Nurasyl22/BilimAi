@@ -75,6 +75,7 @@
   const preset = new URLSearchParams(location.search);
   const presetTopic = String(preset.get('topic') || '').trim();
   const presetGrade = Number(preset.get('grade'));
+  let currentQuizId = String(preset.get('id') || '').trim(); // ID через ?id= — режим просмотра/возобновления
 
   function setMsg(text) {
     if (msgEl) msgEl.textContent = text || '';
@@ -322,6 +323,11 @@
       .then((res) => {
         if (res && res.progress) Shell.progress = res.progress;
         if (res && Number.isFinite(Number(res.remaining))) updateDailyLimit(res);
+        // Capture quizId for shareable link
+        if (res && res.entry && res.entry.id) {
+          currentQuizId = res.entry.id;
+          window.quizCurrentId = res.entry.id;
+        }
         clearQuizState(); // аяқталған тесттің күйін тазалау
         renderHistory();
         // Ойын тарихына да жазамыз
@@ -330,7 +336,7 @@
           const latest = progress.gameHistory.find((g) => g.type === 'quiz' && g.total === total && Math.abs(g.score - score) < 0.01);
           if (!latest) {
             const userId = Shell.user && Shell.user.id ? Shell.user.id : '';
-            API.saveGameHistory({ type: 'quiz', title: `${currentSubject} · ${currentTopic}`, score, total, result: `Баға: ${currentGrade}`, userId }).catch(() => {});
+            API.saveGameHistory({ type: 'quiz', title: `${currentSubject} · ${currentTopic}`, score, total, result: `Баға: ${currentGrade}`, quizId: currentQuizId, userId }).catch(() => {});
           }
         }
       })
@@ -633,6 +639,117 @@
     startBtn.disabled = dailyRemaining <= 0;
   }
 
+  /* ---------------------------------------------------- загрузить по ID из URL */
+  async function loadQuizById(quizId) {
+    if (!quizId || !card || !resultEl || !setupEl) return false;
+    try {
+      const data = await apiGet(`/api/progress/quiz/${quizId}`);
+      if (!data || !data.quiz) return false;
+
+      currentQuizId = quizId;
+      window.quizCurrentId = quizId;
+
+      const quiz = data.quiz;
+      if (!quiz.answers || !quiz.answers.length) return false;
+
+      // Decode saved state
+      questions = quiz.questions.map(q => ({ q: q.q, options: q.options, correct: q.correct }));
+      answers = quiz.answers.map(a => ({
+        selected: a.selected,
+        correct: a.correct,
+        correctIndex: a.correctIndex,
+        question: a.question,
+        options: a.options
+      }));
+      currentGrade = quiz.grade;
+      currentSubject = quiz.subject;
+      currentTopic = quiz.topic;
+
+      if (data.isInProgress && data.currentState) {
+        // Resume in-progress quiz
+        index = Math.min(data.currentState.index, questions.length - 1);
+        score = data.currentState.score || 0;
+        window.quizStartedAt = data.currentState.startedAt;
+        finished = false;
+        if (setupEl) setupEl.classList.add('hidden');
+        if (card) card.classList.remove('hidden');
+        if (resultEl) resultEl.classList.add('hidden');
+        if (topicLabelEl) topicLabelEl.textContent = `${currentSubject} · ${currentTopic}`;
+        setMsg(I18n.t('quiz.resuming') || 'Восстанавливаю…');
+        renderQuestion();
+        return true;
+      } else {
+        // Completed quiz — show results
+        index = questions.length - 1;
+        score = quiz.answers.filter(a => a.correct).length;
+        finished = true;
+        if (setupEl) setupEl.classList.add('hidden');
+        if (card) card.classList.add('hidden');
+        if (resultEl) resultEl.classList.remove('hidden');
+        showResultStatic(quiz);
+        return true;
+      }
+    } catch (err) {
+      console.warn('[quiz] загрузка по ID не удалась:', err.message);
+      return false;
+    }
+  }
+
+  function showResultStatic(quiz) {
+    const total = quiz.total || quiz.answers?.length || 1;
+    const percent = Math.round((quiz.score / total) * 100);
+    if (resultScoreEl) resultScoreEl.textContent = `${percent}%`;
+
+    let caption = I18n.t('quiz.result.try');
+    let emoji = '📚';
+    if (percent >= 90) { caption = I18n.t('quiz.result.excellent'); emoji = '🏆'; }
+    else if (percent >= 70) { caption = I18n.t('quiz.result.good'); emoji = '🎉'; }
+    else if (percent >= 50) { caption = I18n.t('quiz.result.fair'); emoji = '👍'; }
+
+    if (resultCaptionEl) resultCaptionEl.textContent = `${caption} · ${quiz.score}/${total} · ${I18n.t('quiz.result.caption')}`;
+    if (resultEmojiEl) resultEmojiEl.textContent = emoji;
+    if (retryBtn) retryBtn.disabled = true;
+
+    // breakdown
+    if (resultBreakdownEl) {
+      resultBreakdownEl.innerHTML = (quiz.answers || []).map((item, i) => `
+          <button class="badge ${item.correct ? 'badge-green' : 'badge-rose'}" type="button" data-explain="${i}" disabled>
+            ${i + 1}. ${item.correct ? '✓' : 'Неге қате?'}
+          </button>`
+        ).join('');
+    }
+
+    // Shareable link
+    const savedEl = document.getElementById('resultSaved');
+    const url = `${location.origin}/quiz?id=${encodeURIComponent(currentQuizId)}`;
+    const linkText = savedEl ? savedEl.querySelector('.result-link-text') : null;
+    const copyBtn = savedEl ? savedEl.querySelector('.result-copy-btn') : null;
+    if (savedEl) {
+      if (!linkText) {
+        const span = document.createElement('span');
+        span.className = 'result-link-text';
+        span.style.display = 'block';
+        span.style.fontSize = '0.85em';
+        span.style.opacity = '0.75';
+        span.textContent = url;
+        savedEl.appendChild(span);
+      }
+      if (!copyBtn) {
+        const btn = document.createElement('button');
+        btn.className = 'btn result-copy-btn';
+        btn.type = 'button';
+        btn.textContent = I18n.t('quiz.url.copy') || 'Скопировать ссылку';
+        btn.addEventListener('click', () => {
+          navigator.clipboard.writeText(url).then(() => {
+            btn.textContent = I18n.t('quiz.url.copied') || 'Скопировано!';
+            setTimeout(() => { btn.textContent = I18n.t('quiz.url.copy') || 'Скопировать ссылку'; }, 2000);
+          }).catch(() => { btn.textContent = 'Ошибка'; });
+        });
+        savedEl.appendChild(btn);
+      }
+    }
+  }
+
   /* ---------------------------------------------------------- boot */
   (async function boot() {
     const session = await Shell.init('quiz');
@@ -651,6 +768,23 @@
       }
       if (prevBtn) prevBtn.disabled = index === 0;
     };
+
+    // Попробуем загрузить по ID из URL
+    if (currentQuizId) {
+      const loaded = await loadQuizById(currentQuizId);
+      if (loaded) return; // режим просмотра/возобновления активен
+    }
+
+    // Обычный поток: пресет или выбор
+    if (presetTopic && topicsWrapEl && startBtn) {
+      currentGrade = Number.isInteger(presetGrade) && presetGrade >= 5 && presetGrade <= 11 ? presetGrade : 9;
+      currentSubject = String(preset.get('subject') || 'Жалпы білім');
+      currentTopic = presetTopic;
+      topicsWrapEl.classList.remove('hidden');
+      if (topicsTitleEl) topicsTitleEl.textContent = `Конспекттен алынған тақырып`;
+      if (topicsEl) topicsEl.innerHTML = `<p class="note-value">${UiKit.escapeHtml(presetTopic)}</p>`;
+      startBtn.disabled = dailyRemaining <= 0;
+    }
 
     renderHistory();
   })();
