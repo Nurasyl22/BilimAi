@@ -1622,7 +1622,7 @@ select option { background: #fff; color: var(--ink); }
 .quiz-explanation { width: 100%; margin: 4px 0 8px; padding: 9px; color: var(--ink-3); font-size: 11px; line-height: 1.55; text-align: left; background: var(--accent-soft); border-radius: 8px; }
 
 /* ------------------------------------------------------------ Test history */
-.quiz-history { max-width: 1000px; margin: 18px auto; padding: 18px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
+.quiz-history { padding: 22px; background: #fff; border: 1px solid var(--line); border-radius: 16px; }
 .quiz-history-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 12px; }
 .quiz-history-head h2 { margin: 2px 0 3px; color: var(--ink); font-size: 17px; }
 .quiz-history-head p { margin: 0; color: var(--muted); font-size: 11px; }
