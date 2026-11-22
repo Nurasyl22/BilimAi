@@ -342,15 +342,6 @@
         }
         clearQuizState(currentQuizId); // аяқталған тесттің күйін тазалау
         renderHistory();
-        // Ойын тарихына да жазамыз
-        const progress = Shell.progress;
-        if (progress && Array.isArray(progress.gameHistory)) {
-          const latest = progress.gameHistory.find((g) => g.type === 'quiz' && g.total === total && Math.abs(g.score - score) < 0.01);
-          if (!latest) {
-            const userId = Shell.user && Shell.user.id ? Shell.user.id : '';
-            API.saveGameHistory({ type: 'quiz', title: `${currentSubject} · ${currentTopic}`, score, total, result: `Баға: ${currentGrade}`, quizId: currentQuizId, userId }).catch(() => {});
-          }
-        }
       })
       .catch((err) => {
         const saved = document.getElementById('resultSaved');

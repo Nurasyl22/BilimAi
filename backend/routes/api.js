@@ -597,6 +597,25 @@ async function handleApi(req, res, url) {
     progress.points = progress.quizzes.reduce((sum, item) => sum + item.score * 10, 0);
     progress.lastUpdatedAt = entry.date;
 
+    // Sync to game history so it appears on /game-history page
+    if (!Array.isArray(progress.gameHistory)) progress.gameHistory = [];
+    const existingGameEntry = progress.gameHistory.find((g) => g.quizId === entry.id && g.type === 'quiz');
+    if (!existingGameEntry) {
+      progress.gameHistory.unshift({
+        id: crypto.randomUUID(),
+        userId: found.user.id,
+        type: 'quiz',
+        title: `${entry.subject} · ${entry.topic}`,
+        score: entry.score,
+        total: entry.total,
+        percent: entry.percent,
+        result: entry.grade ? `Баға: ${entry.grade}` : '',
+        quizId: entry.id,
+        date: entry.date
+      });
+      progress.gameHistory = progress.gameHistory.slice(0, 50);
+    }
+
     // streak: consecutive calendar days with at least one quiz
     const days = new Set(progress.quizzes.map((item) => new Date(item.date).toISOString().slice(0, 10)));
     let streak = 0;
@@ -903,6 +922,25 @@ async function handleApi(req, res, url) {
       if (!Array.isArray(progress.quizzes)) progress.quizzes = [];
       progress.quizzes.unshift(completedEntry);
       progress.currentQuizzes = progress.currentQuizzes.filter((q) => q.id !== quiz.id);
+
+      // Sync to game history so it appears on /game-history page
+      if (!Array.isArray(progress.gameHistory)) progress.gameHistory = [];
+      const existingGameEntry = progress.gameHistory.find((g) => g.quizId === quiz.id && g.type === 'quiz');
+      if (!existingGameEntry) {
+        progress.gameHistory.unshift({
+          id: crypto.randomUUID(),
+          userId: found.user.id,
+          type: 'quiz',
+          title: `${quiz.subject} · ${quiz.topic}`,
+          score,
+          total: questions.length,
+          percent,
+          result: quiz.grade ? `Баға: ${quiz.grade}` : '',
+          quizId: quiz.id,
+          date: quiz.startedAt || new Date().toISOString()
+        });
+        progress.gameHistory = progress.gameHistory.slice(0, 50);
+      }
     }
 
     progress.lastUpdatedAt = new Date().toISOString();
