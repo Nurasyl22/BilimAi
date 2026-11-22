@@ -393,59 +393,126 @@
       const date = new Date(quiz.date);
       const dateLabel = Number.isNaN(date.getTime()) ? 'Күні белгісіз' : date.toLocaleDateString();
       const percent = quiz.total ? Math.round((quiz.score / quiz.total) * 100) : 0;
+      const gradeLabel = quiz.grade ? `${quiz.grade}-сынып` : '';
+      const subjectLabel = quiz.subject || '';
+      const topicLabel = quiz.topic || '';
       return `
-        <article class="quiz-history-item">
+        <article class="quiz-history-item" data-quiz-id="${quiz.id}">
           <div class="quiz-history-head">
             <span class="quiz-history-date">${dateLabel}</span>
             <span class="quiz-history-score">${percent}% (${quiz.score}/${quiz.total})</span>
           </div>
           <div class="quiz-history-meta">
-            <span>${quiz.grade ? `${quiz.grade}-сынып` : ''}</span>
-            <span>${quiz.subject || ''}</span>
-            <span>${quiz.topic || ''}</span>
+            <span>${gradeLabel}</span>
+            <span>${subjectLabel}</span>
+            <span>${topicLabel}</span>
           </div>
-          <button class="btn quiz-history-open" type="button" data-quiz-id="${quiz.id}">Жауаптарды көру →</button>
+          <div class="quiz-history-actions">
+            <button class="btn quiz-history-continue" type="button" data-quiz-id="${quiz.id}" data-grade="${quiz.grade || ''}" data-subject="${UiKit.escapeHtml(subjectLabel)}" data-topic="${UiKit.escapeHtml(topicLabel)}">Жалғастыру →</button>
+            <button class="btn quiz-history-open" type="button" data-quiz-id="${quiz.id}">Жауаптарды көру</button>
+          </div>
           <div class="quiz-history-detail hidden" id="quizDetail-${quiz.id}"></div>
         </article>`;
     }).join('');
   }
 
-  /* ---------------------------------------------------- тарихтың жауаптарын ашу */
+  /* ---------------------------------------------------- тарихтан жалғастыру / жауаптарды көру */
   if (historyListEl) {
     historyListEl.addEventListener('click', async (event) => {
-      const button = event.target.closest('.quiz-history-open');
-      if (!button) return;
-      const quizId = button.dataset.quizId;
-      const detailEl = document.getElementById(`quizDetail-${quizId}`);
-      if (!detailEl) return;
-
-      if (detailEl.classList.contains('hidden')) {
-        // Загружаем детали
-        button.textContent = 'Жүктелуде…';
+      const continueBtn = event.target.closest('.quiz-history-continue');
+      if (continueBtn) {
+        const quizId = continueBtn.dataset.quizId;
+        const grade = Number(continueBtn.dataset.grade);
+        const subject = continueBtn.dataset.subject;
+        const topic = continueBtn.dataset.topic;
+        continueBtn.disabled = true;
+        continueBtn.textContent = 'Жүктелуде…';
         try {
           const data = await apiGet(`/api/progress/quiz/${quizId}`);
           const quiz = data.quiz;
-          if (quiz && quiz.answers) {
-            detailEl.innerHTML = quiz.answers.map((item, i) => `
-              <div class="quiz-answer-detail ${item.correct ? 'correct' : 'incorrect'}">
-                <strong>${i + 1}. ${UiKit.escapeHtml(item.question)}</strong>
-                <div class="answer-row">
-                  <span class="${item.correct ? 'correct-label' : 'selected-label'}">
-                    Сіздің жауабыңыз: ${UiKit.escapeHtml(item.options[item.selected] || '—')}
-                  </span>
-                  ${!item.correct ? `<span class="correct-label">Дұрыс: ${UiKit.escapeHtml(item.options[item.correctIndex] || '—')}</span>` : ''}
-                </div>
-              </div>`).join('');
-            detailEl.classList.remove('hidden');
-            button.textContent = 'Жауаптарды жасыру ←';
+          if (quiz && quiz.questions && quiz.answers) {
+            // Set up the exact same test state
+            currentGrade = grade;
+            currentSubject = subject;
+            currentTopic = topic;
+            questions = quiz.questions.map(q => ({ q: q.q, options: q.options, correct: q.correct }));
+            answers = quiz.answers.map(a => ({
+              selected: a.selected,
+              correct: a.correct,
+              correctIndex: a.correctIndex,
+              question: a.question,
+              options: a.options
+            }));
+            index = quiz.answers.findIndex(a => a.selected === undefined);
+            if (index === -1) index = quiz.answers.length - 1;
+            score = quiz.answers.filter(a => a.correct).length;
+            window.quizStartedAt = quiz.startedAt || new Date().toISOString();
+
+            // Update UI to match the resumed test
+            if (gradesEl) gradesEl.querySelectorAll('.quiz-grade').forEach(btn => {
+              btn.classList.toggle('is-selected', Number(btn.dataset.grade) === grade);
+            });
+            if (subjectsEl) subjectsEl.innerHTML = '';
+            if (topicsWrapEl) topicsWrapEl.classList.remove('hidden');
+            if (topicsTitleEl) topicsTitleEl.textContent = `${subject} · ${grade}-сынып тақырыптары`;
+            if (topicsEl) {
+              topicsEl.innerHTML = '';
+              const button = document.createElement('button');
+              button.type = 'button';
+              button.className = 'quiz-topic-option is-selected';
+              button.textContent = topic;
+              topicsEl.appendChild(button);
+            }
+            if (startBtn) startBtn.disabled = dailyRemaining <= 0;
+
+            if (setupEl) setupEl.classList.add('hidden');
+            if (card) card.classList.remove('hidden');
+            if (resultEl) resultEl.classList.add('hidden');
+            if (topicLabelEl) topicLabelEl.textContent = `${subject} · ${topic}`;
+            setMsg('');
+            renderQuestion();
           }
         } catch (err) {
-          detailEl.textContent = 'Жауаптарды жүктеу мүмкін болмады.';
-          button.textContent = 'Қайталап көру';
+          continueBtn.disabled = false;
+          continueBtn.textContent = 'Жалғастыру →';
+          window.alert('Тестті жалғастыру мүмкін болмады: ' + (err.message || ''));
         }
-      } else {
-        detailEl.classList.add('hidden');
-        button.textContent = 'Жауаптарды көру →';
+        return;
+      }
+
+      const openBtn = event.target.closest('.quiz-history-open');
+      if (openBtn) {
+        const quizId = openBtn.dataset.quizId;
+        const detailEl = document.getElementById(`quizDetail-${quizId}`);
+        if (!detailEl) return;
+
+        if (detailEl.classList.contains('hidden')) {
+          openBtn.textContent = 'Жүктелуде…';
+          try {
+            const data = await apiGet(`/api/progress/quiz/${quizId}`);
+            const quiz = data.quiz;
+            if (quiz && quiz.answers) {
+              detailEl.innerHTML = quiz.answers.map((item, i) => `
+                <div class="quiz-answer-detail ${item.correct ? 'correct' : 'incorrect'}">
+                  <strong>${i + 1}. ${UiKit.escapeHtml(item.question)}</strong>
+                  <div class="answer-row">
+                    <span class="${item.correct ? 'correct-label' : 'selected-label'}">
+                      Сіздің жауабыңыз: ${UiKit.escapeHtml(item.options[item.selected] || '—')}
+                    </span>
+                    ${!item.correct ? `<span class="correct-label">Дұрыс: ${UiKit.escapeHtml(item.options[item.correctIndex] || '—')}</span>` : ''}
+                  </div>
+                </div>`).join('');
+              detailEl.classList.remove('hidden');
+              openBtn.textContent = 'Жауаптарды жасыру';
+            }
+          } catch (err) {
+            detailEl.textContent = 'Жауаптарды жүктеу мүмкін болмады.';
+            openBtn.textContent = 'Қайталап көру';
+          }
+        } else {
+          detailEl.classList.add('hidden');
+          openBtn.textContent = 'Жауаптарды көру';
+        }
       }
     });
   }

@@ -1632,6 +1632,8 @@ select option { background: #fff; color: var(--ink); }
 .quiz-history-date { color: var(--ink-2); font-size: 11px; font-weight: 650; }
 .quiz-history-score { color: var(--accent); font-size: 11px; font-weight: 700; }
 .quiz-history-meta { display: flex; flex-wrap: wrap; gap: 8px; color: var(--muted); font-size: 10px; }
+.quiz-history-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.quiz-history-continue { padding: 7px 10px; font-size: 10px; }
 .quiz-history-open { padding: 7px 9px; font-size: 10px; }
 .quiz-history-detail { margin-top: 12px; padding: 12px; background: var(--surface-soft); border: 1px solid var(--line-2); border-radius: 10px; }
 .quiz-history-detail.hidden { display: none; }
