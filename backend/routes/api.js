@@ -621,25 +621,6 @@ async function handleApi(req, res, url) {
     });
   }
 
-  // GET /api/progress/quiz/:id — get quiz details by ID (history)
-  if (/^\/api\/progress\/quiz\/[0-9a-f-]{36}$/i.test(pathname) && method === 'GET') {
-    const found = getSession(currentToken(req));
-    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
-    const db2 = loadDb();
-    const userId = found.user.id;
-    const parts = pathname.match(/^\/api\/progress\/quiz\/([0-9a-f-]{36})$/i);
-    const quizId = parts ? parts[1] : null;
-    if (!quizId) return sendError(res, 400, 'Invalid quiz ID');
-
-    const allQuizzes = db2.progress[userId]?.quizzes || [];
-    const quiz = allQuizzes.find((q) => q.id === quizId);
-    if (!quiz) return sendError(res, 404, 'Quiz not found');
-
-    // Allow access only if the quiz belongs to the user
-    return sendJson(res, 200, { ok: true, quiz });
-  }
-  }
-
   if (pathname === '/api/progress' && method === 'DELETE') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
@@ -651,6 +632,24 @@ async function handleApi(req, res, url) {
     progress.lastUpdatedAt = new Date().toISOString();
     await saveDb();
     return sendJson(res, 200, { ok: true, progress });
+  }
+
+  /* ------------------------------------------------- quiz summary by ID */
+  if (/^\/api\/progress\/quiz\/[0-9a-f-]{36}$/i.test(pathname) && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const userId = found.user.id;
+    const db2 = loadDb();
+    const parts = pathname.match(/^\/api\/progress\/quiz\/([0-9a-f-]{36})$/i);
+    const quizId = parts ? parts[1] : null;
+    if (!quizId) return sendError(res, 400, 'Invalid quiz ID');
+
+    const allQuizzes = db2.progress[userId]?.quizzes || [];
+    const quiz = allQuizzes.find((q) => q.id === quizId);
+    if (!quiz) return sendError(res, 404, 'Quiz not found');
+
+    // Allow access only if the quiz belongs to the user
+    return sendJson(res, 200, { ok: true, quiz });
   }
 
   /* ------------------------------------------------ notes counter */
