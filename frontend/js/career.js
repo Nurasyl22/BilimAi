@@ -1,8 +1,6 @@
 'use strict';
 
 (function () {
-  const STORAGE_KEY = 'bilimai_career_assessment_v1';
-  const HISTORY_KEY = 'bilimai_career_history_v1';
   const QUESTIONS = [
     ['hands', 'Құрал-жабдықты жинап, бір нәрсені өз қолыңмен құрастыру.'],
     ['people', 'Біреуге қиын тақырыпты түсіндіріп, үйренуіне көмектесу.'],
@@ -43,7 +41,7 @@
       ['Деректер талдаушысы', 'Ақпарат пен сандардан заңдылық тауып, шешім қабылдауға негіз дайындайды.', 'Математика · Информатика'],
       ['Биолог', 'Тірі ағзаларды, табиғат пен экожүйелерді зерттейді.', 'Биология · Химия · География'],
       ['Зерттеуші-химик', 'Заттардың қасиетін зерттеп, жаңа материалдар жасауға қатысады.', 'Химия · Физика'],
-      ['Психолог-зерттеуші', 'Адамның ойлауын, сезімін және мінез-құлқын зерттейді.', 'Биология · Қоғамтану · Тіл']
+      ['Психолог-зерттеуші', 'Адамның ойлауын, сезімін және мінез-қулқын зерттейді.', 'Биология · Қоғамтану · Тіл']
     ] },
     creative: { name: 'Шығармашылық және идея', icon: '🎨', color: 'orange', description: 'Жаңа идея ойлап табу, көркем дүние жасау және ойды ерекше жеткізу шабыттандырады.', jobs: [
       ['Графикалық дизайнер', 'Брендке, жарнамаға және цифрлық өнімдерге көрнекі дизайн жасайды.', 'Сурет · Информатика'],
@@ -86,21 +84,25 @@
   let answers = Array(QUESTIONS.length).fill(0);
   let index = 0;
   let history = [];
+  let saving = false;
 
-  function saveState(extra = {}) {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ answers, index, ...extra })); } catch { /* жергілікті сақтау қолжетімсіз болса да жұмыс жалғасады */ }
+  async function apiGet(path) {
+    const res = await fetch(path, { credentials: 'include' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Сұрау сәтсіз аяқталды');
+    return data;
   }
 
-  function loadState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (saved && Array.isArray(saved.answers) && saved.answers.length === QUESTIONS.length) {
-        answers = saved.answers.map((value) => Math.min(5, Math.max(0, Number(value) || 0)));
-        index = Math.min(QUESTIONS.length - 1, Math.max(0, Number(saved.index) || 0));
-        return saved;
-      }
-    } catch { /* сақталған дерек оқылмаса, жаңа сауалнама басталады */ }
-    return null;
+  async function apiPost(path, body) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Сұрау сәтсіз аяқталды');
+    return data;
   }
 
   function showAssessment() {
@@ -114,7 +116,6 @@
   function renderQuestion() {
     const { category: categoryKey, text } = QUESTIONS[index] || QUESTIONS[0];
     const category = CATEGORIES[categoryKey] || { name: 'Қызығушылық бағыты', icon: '🎓' };
-    // Сұрақ мәтінін алдымен қоямыз: санат дерегі қате болса да экран бос қалмасын.
     questionEl.textContent = text;
     document.getElementById('careerStepLabel').textContent = `${index + 1} / ${QUESTIONS.length} сұрақ`;
     const percent = Math.round(((index + 1) / QUESTIONS.length) * 100);
@@ -131,21 +132,9 @@
       answersEl.appendChild(choice);
     });
     backBtn.disabled = index === 0;
-    // Батырманы үнемі қолжетімді ұстаймыз; басқанда таңдалған radio мәнін тікелей оқимыз.
     nextBtn.disabled = false;
     nextBtn.textContent = index === QUESTIONS.length - 1 ? 'Нәтижені көру →' : 'Келесі →';
     document.getElementById('careerAnswerHint').textContent = answers[index] ? 'Жауабың сақталды.' : 'Жалғастыру үшін бір жауап таңда.';
-  }
-
-  function readHistory() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
-      history = Array.isArray(saved) ? saved.filter((item) => item && item.id && item.totals).slice(0, 30).map((item) => ({
-        ...item,
-        careerNames: Array.isArray(item.careerNames) ? item.careerNames : getRecommendedCareers(item.totals)
-      })) : [];
-    } catch { history = []; }
-    renderHistory();
   }
 
   function renderHistory() {
@@ -191,26 +180,70 @@
     assessment.classList.add('hidden');
     intro.classList.add('hidden');
     results.classList.remove('hidden');
-    if (recordResult) {
-      const entry = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, completedAt: new Date().toISOString(), totals, careerNames: getRecommendedCareers(totals) };
-      history.unshift(entry);
-      history = history.slice(0, 30);
-      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* тарихты сақтау мүмкін болмаса да нәтижені көрсетеміз */ }
-      saveState({ completed: true, totals, resultId: entry.id });
-      renderHistory();
-    }
     results.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  // Натив радио input басуды браузердің өзіне тапсырады; change оқиғасы бастапқы және жаңа таңдауды ұстайды.
+  async function saveStateToServer() {
+    if (saving) return;
+    saving = true;
+    try {
+      await apiPost('/api/career', {
+        action: 'save_state',
+        answers,
+        index
+      });
+    } catch (err) {
+      console.warn('[career] күй сақтау сәтсіз:', err.message);
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function completeAssessmentOnServer(totals) {
+    try {
+      const res = await apiPost('/api/career', {
+        action: 'complete',
+        totals,
+        completedAt: new Date().toISOString()
+      });
+      if (res.entry) {
+        history.unshift(res.entry);
+        history = history.slice(0, 30);
+        renderHistory();
+      }
+    } catch (err) {
+      console.warn('[career] нәтиже сақтау сәтсіз:', err.message);
+    }
+  }
+
+  async function loadCareerFromServer() {
+    try {
+      const data = await apiGet('/api/career');
+      const career = data.career;
+      if (career.assessment && career.assessment.answers) {
+        answers = career.assessment.answers.map((v) => Math.min(5, Math.max(0, Number(v) || 0)));
+        index = Math.min(QUESTIONS.length - 1, Math.max(0, Number(career.assessment.index) || 0));
+      }
+      if (Array.isArray(career.history)) {
+        history = career.history.slice(0, 30).map((item) => ({
+          ...item,
+          careerNames: Array.isArray(item.careerNames) ? item.careerNames : getRecommendedCareers(item.totals)
+        }));
+      }
+      renderHistory();
+    } catch (err) {
+      console.warn('[career] деректер жүктеу сәтсіз:', err.message);
+    }
+  }
+
   answersEl.addEventListener('change', (event) => {
     const input = event.target.closest('input[name="careerAnswer"]');
     if (!input || !answersEl.contains(input)) return;
     const value = Number(input.value);
     if (!Number.isInteger(value) || value < 1 || value > 5) return;
     answers[index] = value;
-    saveState();
     renderQuestion();
+    saveStateToServer();
     answersEl.querySelector(`input[name="careerAnswer"][value="${value}"]`)?.focus();
   });
 
@@ -219,21 +252,29 @@
     const selectedInput = answersEl.querySelector('input[name="careerAnswer"]:checked');
     if (selectedInput) {
       answers[index] = Number(selectedInput.value);
-      saveState();
     }
     if (!answers[index]) {
       document.getElementById('careerAnswerHint').textContent = 'Алдымен жауап нұсқаларының бірін таңда.';
       answersEl.querySelector('input[name="careerAnswer"]')?.focus();
       return;
     }
-    if (index === QUESTIONS.length - 1) showResults(null, true);
-    else { index += 1; saveState(); renderQuestion(); questionEl.focus({ preventScroll: true }); }
+    saveStateToServer();
+    if (index === QUESTIONS.length - 1) {
+      const totals = Object.fromEntries(Object.keys(CATEGORIES).map((key) => [key, 0]));
+      QUESTIONS.forEach((question, questionIndex) => { totals[question.category] += answers[questionIndex]; });
+      completeAssessmentOnServer(totals);
+      showResults(totals, true);
+    } else {
+      index += 1;
+      renderQuestion();
+      questionEl.focus({ preventScroll: true });
+    }
   });
-  backBtn.addEventListener('click', () => { if (index > 0) { index -= 1; saveState(); renderQuestion(); questionEl.focus({ preventScroll: true }); } });
+  backBtn.addEventListener('click', () => { if (index > 0) { index -= 1; renderQuestion(); questionEl.focus({ preventScroll: true }); } });
   document.getElementById('careerRetake').addEventListener('click', () => {
     answers = Array(QUESTIONS.length).fill(0);
     index = 0;
-    saveState();
+    saveStateToServer();
     showAssessment();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
@@ -251,17 +292,13 @@
 
   (async function boot() {
     if (!await Shell.init('career')) return;
-    const saved = loadState();
-    readHistory();
-    if (saved && saved.completed && saved.totals && answers.every(Boolean)) {
-      // Бұрынғы бір-нәтижелік форматтан тарих тізіміне бір рет көшіру.
-      if (!history.length) {
-        history.unshift({ id: saved.resultId || `${Date.now()}-migrated`, completedAt: saved.completedAt || new Date().toISOString(), totals: saved.totals, careerNames: getRecommendedCareers(saved.totals) });
-        try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch { /* көшіру сәтсіз болса да нәтижені аша береміз */ }
-        renderHistory();
-      }
-      showResults(saved.totals);
+    await loadCareerFromServer();
+    if (answers.every((v) => v > 0)) {
+      const totals = Object.fromEntries(Object.keys(CATEGORIES).map((key) => [key, 0]));
+      QUESTIONS.forEach((question, questionIndex) => { totals[question.category] += answers[questionIndex]; });
+      showResults(totals);
+    } else if (answers.some(Boolean)) {
+      document.getElementById('careerStart').textContent = 'Сауалнаманы жалғастыру →';
     }
-    else if (answers.some(Boolean)) document.getElementById('careerStart').textContent = 'Сауалнаманы жалғастыру →';
   })();
 })();

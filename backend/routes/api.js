@@ -621,6 +621,25 @@ async function handleApi(req, res, url) {
     });
   }
 
+  // GET /api/progress/quiz/:id — get quiz details by ID (history)
+  if (/^\/api\/progress\/quiz\/[0-9a-f-]{36}$/i.test(pathname) && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const db2 = loadDb();
+    const userId = found.user.id;
+    const parts = pathname.match(/^\/api\/progress\/quiz\/([0-9a-f-]{36})$/i);
+    const quizId = parts ? parts[1] : null;
+    if (!quizId) return sendError(res, 400, 'Invalid quiz ID');
+
+    const allQuizzes = db2.progress[userId]?.quizzes || [];
+    const quiz = allQuizzes.find((q) => q.id === quizId);
+    if (!quiz) return sendError(res, 404, 'Quiz not found');
+
+    // Allow access only if the quiz belongs to the user
+    return sendJson(res, 200, { ok: true, quiz });
+  }
+  }
+
   if (pathname === '/api/progress' && method === 'DELETE') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
@@ -644,6 +663,166 @@ async function handleApi(req, res, url) {
     progress.lastUpdatedAt = new Date().toISOString();
     await saveDb();
     return sendJson(res, 200, { ok: true, progress });
+  }
+
+  /* ------------------------------------------------ career assessment */
+  // GET /api/career — get saved assessment state + history
+  if (pathname === '/api/career' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const db2 = loadDb();
+    const progress = await getProgress(db2, found.user.id);
+    const career = progress.career || { assessment: null, history: [] };
+    return sendJson(res, 200, { ok: true, career });
+  }
+
+  // POST /api/career — save assessment state or completed result
+  if (pathname === '/api/career' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+    const db2 = loadDb();
+    const progress = await getProgress(db2, found.user.id);
+    if (!progress.career) progress.career = { assessment: null, history: [] };
+
+    const { action, answers, index, totals, completedAt } = body;
+
+    if (action === 'save_state') {
+      // Save in-progress assessment
+      if (!Array.isArray(answers) || answers.length !== 24) return sendError(res, 400, 'Жауаптар массиві жарамсыз.');
+      if (!Number.isInteger(index) || index < 0 || index >= 24) return sendError(res, 400, 'Сұрақ индексі жарамсыз.');
+      progress.career.assessment = { answers, index, updatedAt: new Date().toISOString() };
+      progress.lastUpdatedAt = new Date().toISOString();
+      await saveDb();
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (action === 'complete') {
+      // Save completed assessment result
+      if (!totals || typeof totals !== 'object') return sendError(res, 400, 'Ұпайлар жарамсыз.');
+      const entry = {
+        id: crypto.randomUUID(),
+        completedAt: completedAt || new Date().toISOString(),
+        totals,
+        careerNames: getRecommendedCareers(totals)
+      };
+      progress.career.history.unshift(entry);
+      progress.career.history = progress.career.history.slice(0, 30);
+      progress.career.assessment = null; // clear in-progress state
+      progress.lastUpdatedAt = new Date().toISOString();
+      await saveDb();
+      return sendJson(res, 201, { ok: true, entry });
+    }
+
+    return sendError(res, 400, 'Белгісіз әрекет.');
+  }
+
+  /* ------------------------------------------------ quiz in-progress state */
+  // GET /api/quiz/current — get current in-progress quiz state
+  if (pathname === '/api/quiz/current' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const db2 = loadDb();
+    const progress = await getProgress(db2, found.user.id);
+    return sendJson(res, 200, { ok: true, currentQuiz: progress.currentQuiz || null });
+  }
+
+  // POST /api/quiz/save-state — save current quiz progress (in-progress)
+  if (pathname === '/api/quiz/save-state' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+    const db2 = loadDb();
+    const progress = await getProgress(db2, found.user.id);
+
+    const { grade, subject, topic, questions, answers, index, score, startedAt, action } = body;
+
+    if (action === 'clear') {
+      progress.currentQuiz = null;
+      progress.lastUpdatedAt = new Date().toISOString();
+      await saveDb();
+      return sendJson(res, 200, { ok: true });
+    }
+
+    if (!Number.isInteger(grade) || grade < 5 || grade > 11) return sendError(res, 400, 'Сынып жарамсыз.');
+    if (!subject || typeof subject !== 'string') return sendError(res, 400, 'Пән жарамсыз.');
+    if (!topic || typeof topic !== 'string') return sendError(res, 400, 'Тақырып жарамсыз.');
+    if (!Array.isArray(questions) || questions.length < 5) return sendError(res, 400, 'Сұрақтар жарамсыз.');
+    if (!Array.isArray(answers)) return sendError(res, 400, 'Жауаптар жарамсыз.');
+    if (!Number.isInteger(index) || index < 0 || index >= questions.length) return sendError(res, 400, 'Сұрақ индексі жарамсыз.');
+    if (!Number.isInteger(score) || score < 0 || score > questions.length) return sendError(res, 400, 'Ұпай жарамсыз.');
+
+    progress.currentQuiz = {
+      grade,
+      subject,
+      topic,
+      questions: questions.map((q) => ({ q: q.q, options: q.options, correct: q.correct })),
+      answers: answers.map((a) => ({
+        selected: a.selected,
+        correct: a.correct,
+        correctIndex: a.correctIndex,
+        question: a.question,
+        options: a.options
+      })),
+      index,
+      score,
+      startedAt: startedAt || new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    progress.lastUpdatedAt = new Date().toISOString();
+    await saveDb();
+    return sendJson(res, 200, { ok: true });
+  }
+
+  // Helper: get recommended careers from totals (copied from frontend logic)
+  function getRecommendedCareers(totals) {
+    const CATEGORIES = {
+      hands: { name: 'Практика және техника', jobs: [
+        ['Инженер', 'Құрылғыларды, ғимараттарды немесе жүйелерді жобалап, сынайды.', 'Математика · Физика · Информатика'],
+        ['Бағдарламашы', 'Қосымша, сайт және цифрлық құралдарды жасап, жақсартады.', 'Математика · Информатика'],
+        ['Архитектор', 'Ғимараттарды жобалап, кеңістікті әдемі әрі ыңғайлы ұйымдастырады.', 'Математика · Сурет · Физика'],
+        ['Робототехника маманы', 'Роботтар мен автоматтандырылған құрылғыларды құрастырып, бағдарламалайды.', 'Физика · Информатика'],
+        ['Агроном', 'Өсімдіктерді өсіру, топырақ және ауыл шаруашылығы технологияларымен айналысады.', 'Биология · Химия · География']
+      ] },
+      research: { name: 'Зерттеу және талдау', jobs: [
+        ['Дәрігер', 'Адам денсаулығын зерттеп, аурудың алдын алу мен емдеуге көмектеседі.', 'Биология · Химия'],
+        ['Деректер талдаушысы', 'Ақпарат пен сандардан заңдылық тауып, шешім қабылдауға негіз дайындайды.', 'Математика · Информатика'],
+        ['Биолог', 'Тірі ағзаларды, табиғат пен экожүйелерді зерттейді.', 'Биология · Химия · География'],
+        ['Зерттеуші-химик', 'Заттардың қасиетін зерттеп, жаңа материалдар жасауға қатысады.', 'Химия · Физика'],
+        ['Психолог-зерттеуші', 'Адамның ойлауын, сезімін және мінез-құлқын зерттейді.', 'Биология · Қоғамтану · Тіл']
+      ] },
+      creative: { name: 'Шығармашылық және идея', jobs: [
+        ['Графикалық дизайнер', 'Брендке, жарнамаға және цифрлық өнімдерге көрнекі дизайн жасайды.', 'Сурет · Информатика'],
+        ['Интерьер дизайнері', 'Үй мен қоғамдық орындарды әдемі, қолайлы етіп жобалайды.', 'Сурет · Математика'],
+        ['Журналист', 'Оқиғаларды зерттеп, маңызды ақпаратты түсінікті түрде жеткізеді.', 'Тіл · Әдебиет · Тарих'],
+        ['Видео продюсер', 'Видео идеясынан бастап түсіру мен монтажға дейінгі процесті ұйымдастырады.', 'Тіл · Информатика · Өнер'],
+        ['Аниматор', 'Кейіпкерлер мен оқиғаларға қозғалыс беріп, анимация жасайды.', 'Сурет · Информатика']
+      ] },
+      people: { name: 'Адамдарға көмектесу', jobs: [
+        ['Мұғалім', 'Оқушыларға білім беріп, қабілетін дамытуға жол ашады.', 'Таңдаған пәні · Тіл'],
+        ['Психолог', 'Адамдарға сезімін түсінуге, қиындықты жеңуге және өзіне сенуге көмектеседі.', 'Биология · Қоғамтану'],
+        ['Физиотерапевт', 'Жаттығу арқылы адамның қозғалысын және денсаулығын қалпына келтіруге көмектеседі.', 'Биология · Дене шынықтыру'],
+        ['Логопед', 'Сөйлеу мен тіл дағдыларын дамытуға көмектеседі.', 'Тіл · Биология'],
+        ['Әлеуметтік қызметкер', 'Адамдар мен отбасыларға қажетті қолдау мен қызметтерді табуға көмектеседі.', 'Қоғамтану · Тіл']
+      ] },
+      lead: { name: 'Көшбасшылық және кәсіп', jobs: [
+        ['Кәсіпкер', 'Жаңа өнім не қызмет жасап, оны дамыту үшін команда мен ресурстарды біріктіреді.', 'Математика · Экономика · Тіл'],
+        ['Жоба менеджері', 'Команданың жоспарын, уақытын және нәтижесін үйлестіреді.', 'Математика · Тіл · Информатика'],
+        ['Заңгер', 'Заңды зерттеп, адамдар мен ұйымдардың құқықтарын қорғауға көмектеседі.', 'Тарих · Қоғамтану · Тіл'],
+        ['Маркетолог', 'Адамдарға қандай өнім қажет екенін зерттеп, оны таныстыру жолын ойлайды.', 'Математика · Тіл · Информатика'],
+        ['Дипломат', 'Елдер мен ұйымдар арасында келіссөз жүргізіп, ортақ шешім табуға атсалысады.', 'Тарих · География · Тілдер']
+      ] },
+      order: { name: 'Жүйелілік және дәлдік', jobs: [
+        ['Қаржы маманы', 'Бюджет, шығын және қаржылық жоспарларды есептеп, талдайды.', 'Математика · Экономика'],
+        ['Бухгалтер', 'Төлемдер мен есептерді дәл жүргізіп, қаржылық тәртіпті бақылайды.', 'Математика · Информатика'],
+        ['Логист', 'Тауар мен ресурстың қажетті жерге, уақытында жеткізілуін жоспарлайды.', 'Математика · География · Информатика'],
+        ['Сапа маманы', 'Өнім мен процестің талапқа сай, қатесіз орындалуын тексереді.', 'Математика · Химия · Информатика'],
+        ['Ақпарат маманы', 'Деректерді жүйелеп, адамдарға қажетті мәліметті табуға көмектеседі.', 'Тіл · Информатика · Тарих']
+      ] }
+    };
+    return Object.entries(totals || {}).filter(([key]) => CATEGORIES[key])
+      .sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 3)
+      .flatMap(([key]) => CATEGORIES[key].jobs.map(([name]) => name));
   }
 
   return sendError(res, 404, 'API маршруты табылмады.');

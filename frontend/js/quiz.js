@@ -35,6 +35,7 @@
   const answersEl = document.getElementById('quizAnswers');
   const msgEl = document.getElementById('quizMsg');
   const nextBtn = document.getElementById('nextQuestion');
+  const prevBtn = document.getElementById('prevQuestion');
   const resultEl = document.getElementById('quizResult');
   const resultScoreEl = document.getElementById('resultScore');
   const resultCaptionEl = document.getElementById('resultCaption');
@@ -42,6 +43,8 @@
   const resultBreakdownEl = document.getElementById('resultBreakdown');
   const retryBtn = document.getElementById('retryQuiz');
   const dailyLimitEl = document.getElementById('quizDailyLimit');
+  const historyEl = document.getElementById('quizHistory');
+  const historyListEl = document.getElementById('quizHistoryList');
 
   let index = 0;
   let selected = null;
@@ -49,6 +52,7 @@
   let answers = [];
   let finished = false;
   let loading = false;
+  let saving = false;
   let currentSubject = null;
   let currentTopic = '';
   let currentGrade = null;
@@ -76,6 +80,78 @@
     if (msgEl) msgEl.textContent = text || '';
   }
 
+  /* ---------------------------------------------------- API helpers */
+  async function apiGet(path) {
+    const res = await fetch(path, { credentials: 'include' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Сұрау сәтсіз аяқталды');
+    return data;
+  }
+
+  async function apiPost(path, body) {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Сұрау сәтсіз аяқталды');
+    return data;
+  }
+
+  /* ---------------------------------------------------- загрузить сохранённый тест */
+  async function loadSavedQuiz() {
+    try {
+      const data = await apiGet('/api/quiz/current');
+      const cq = data.currentQuiz;
+      if (!cq) return null;
+
+      // Проверяем, что тест актуальный (той же тақырып/пән)
+      if (currentGrade !== null && cq.grade !== currentGrade) return null;
+      if (currentSubject && cq.subject !== currentSubject) return null;
+      if (currentTopic && cq.topic !== currentTopic) return null;
+
+      return cq;
+    } catch (err) {
+      console.warn('[quiz] сақталған тестті жүктеу сәтсіз:', err.message);
+      return null;
+    }
+  }
+
+  /* ---------------------------------------------------- сақтау */
+  async function saveQuizState() {
+    if (saving || finished || loading) return;
+    if (!currentGrade || !currentSubject || !currentTopic) return;
+    if (!questions.length) return;
+
+    saving = true;
+    try {
+      await apiPost('/api/quiz/save-state', {
+        grade: currentGrade,
+        subject: currentSubject,
+        topic: currentTopic,
+        questions: questions.map(q => ({ q: q.q, options: q.options, correct: q.correct })),
+        answers,
+        index,
+        score,
+        startedAt: (window.quizStartedAt || new Date().toISOString())
+      });
+    } catch (err) {
+      console.warn('[quiz] күй сақтау сәтсіз:', err.message);
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function clearQuizState() {
+    try {
+      await apiPost('/api/quiz/save-state', { action: 'clear' });
+    } catch (err) {
+      console.warn('[quiz] күй тазау сәтсіз:', err.message);
+    }
+  }
+
   /* ---------------------------------------------------- модельден алу */
   async function loadQuestions() {
     if (loading || !currentSubject || !currentTopic) return;
@@ -89,12 +165,37 @@
       window.alert('Бүгінгі тест лимиті аяқталды. Ертең қайта тапсыра аласың.');
       return;
     }
+
+    // Барлық сақталған күйді тексеру
+    const saved = await loadSavedQuiz();
+
     loading = true;
     finished = false;
+
+    if (saved) {
+      // Жалғастыру режимінде
+      questions = saved.questions;
+      answers = saved.answers || [];
+      index = Math.min(saved.index, questions.length - 1);
+      score = saved.score || 0;
+      window.quizStartedAt = saved.startedAt;
+
+      if (setupEl) setupEl.classList.add('hidden');
+      if (card) card.classList.remove('hidden');
+      if (resultEl) resultEl.classList.add('hidden');
+      if (topicLabelEl) topicLabelEl.textContent = `${currentSubject} · ${currentTopic}`;
+      setMsg('');
+      loading = false;
+      renderQuestion();
+      return;
+    }
+
+    // Жаңа тест
     index = 0;
     score = 0;
     answers = [];
     selected = null;
+    window.quizStartedAt = new Date().toISOString();
 
     if (setupEl) setupEl.classList.add('hidden');
     if (card) card.classList.remove('hidden');
@@ -104,6 +205,7 @@
     if (counterEl) counterEl.textContent = '…';
     if (barEl) barEl.style.width = '0%';
     if (nextBtn) nextBtn.disabled = true;
+    if (prevBtn) prevBtn.disabled = true;
     if (topicLabelEl) topicLabelEl.textContent = `${currentSubject} · ${currentTopic}`;
     setMsg(I18n.t('quiz.loading'));
 
@@ -111,8 +213,6 @@
       const data = await API.generateQuiz({ topic: currentTopic, subject: currentSubject, grade: currentGrade, count: QUIZ_COUNT, lang: 'kk' });
       questions = Array.isArray(data.questions) ? data.questions : [];
       if (!questions.length) throw new Error(I18n.t('tutor.error'));
-      // Модель кейде 15 сұрақтың бәрін құра алмайды. Қолда бар сұрақтарды
-      // жоғалтпаймыз — тест соған қарай құрылады.
       if (questions.length < 5) throw new Error(`AI тек ${questions.length} сұрақ құрды. Қайталап бастаңыз.`);
       setMsg('');
       loading = false;
@@ -140,7 +240,7 @@
       answersEl.innerHTML = item.options
         .map(
           (option, i) => `
-          <button class="answer-option" type="button" data-index="${i}">
+          <button class="answer-option${answers[index] && answers[index].selected === i ? ' is-selected' : ''}" type="button" data-index="${i}">
             <span class="letter" aria-hidden="true">${['A', 'B', 'C', 'D'][i] || '?'}</span>
             <span class="text">${UiKit.escapeHtml(option)}</span>
           </button>`
@@ -148,8 +248,13 @@
         .join('');
     }
 
+    // Батырмалар күйі
+    if (prevBtn) {
+      prevBtn.disabled = index === 0;
+    }
     if (nextBtn) {
-      nextBtn.disabled = true;
+      const hasAnswer = answers[index] !== undefined;
+      nextBtn.disabled = !hasAnswer;
       const label = nextBtn.querySelector('span');
       if (label) label.textContent = index === questions.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
     }
@@ -212,11 +317,13 @@
         .join('');
     }
 
-    // серверге сақтау
+    // серверге сақтау (аяқталған нәтиже)
     API.saveQuiz({ score, total, grade: currentGrade, subject: currentSubject, topic: currentTopic, answers })
       .then((res) => {
         if (res && res.progress) Shell.progress = res.progress;
         if (res && Number.isFinite(Number(res.remaining))) updateDailyLimit(res);
+        clearQuizState(); // аяқталған тесттің күйін тазалау
+        renderHistory();
       })
       .catch((err) => {
         const saved = document.getElementById('resultSaved');
@@ -233,14 +340,17 @@
 
     const item = questions[index];
     const isCorrect = selected === item.correct;
-    answers.push({
+    answers[index] = {
       selected,
       correct: isCorrect,
       correctIndex: item.correct,
       question: item.q,
       options: item.options
-    });
+    };
     if (isCorrect) score += 1;
+
+    // Күйді сақтау
+    saveQuizState();
 
     if (index < questions.length - 1) {
       index += 1;
@@ -250,9 +360,94 @@
     showResult();
   }
 
+  function prev() {
+    if (loading || finished) return;
+    if (index > 0) {
+      index -= 1;
+      selected = answers[index] ? answers[index].selected : null;
+      renderQuestion();
+    }
+  }
+
   function restart() {
     // қайта тапсыру = модельден жаңа сұрақтар алу
+    clearQuizState();
     loadQuestions();
+  }
+
+  /* ---------------------------------------------------- тарихты көрсету */
+  function renderHistory() {
+    if (!historyEl || !historyListEl) return;
+    const progress = Shell.progress;
+    if (!progress || !Array.isArray(progress.quizzes)) {
+      historyEl.classList.add('hidden');
+      return;
+    }
+    const quizzes = progress.quizzes.slice(0, 20); // соңғы 20
+    if (!quizzes.length) {
+      historyEl.classList.add('hidden');
+      return;
+    }
+    historyEl.classList.remove('hidden');
+    historyListEl.innerHTML = quizzes.map((quiz) => {
+      const date = new Date(quiz.date);
+      const dateLabel = Number.isNaN(date.getTime()) ? 'Күні белгісіз' : date.toLocaleDateString();
+      const percent = quiz.total ? Math.round((quiz.score / quiz.total) * 100) : 0;
+      return `
+        <article class="quiz-history-item">
+          <div class="quiz-history-head">
+            <span class="quiz-history-date">${dateLabel}</span>
+            <span class="quiz-history-score">${percent}% (${quiz.score}/${quiz.total})</span>
+          </div>
+          <div class="quiz-history-meta">
+            <span>${quiz.grade ? `${quiz.grade}-сынып` : ''}</span>
+            <span>${quiz.subject || ''}</span>
+            <span>${quiz.topic || ''}</span>
+          </div>
+          <button class="btn quiz-history-open" type="button" data-quiz-id="${quiz.id}">Жауаптарды көру →</button>
+          <div class="quiz-history-detail hidden" id="quizDetail-${quiz.id}"></div>
+        </article>`;
+    }).join('');
+  }
+
+  /* ---------------------------------------------------- тарихтың жауаптарын ашу */
+  if (historyListEl) {
+    historyListEl.addEventListener('click', async (event) => {
+      const button = event.target.closest('.quiz-history-open');
+      if (!button) return;
+      const quizId = button.dataset.quizId;
+      const detailEl = document.getElementById(`quizDetail-${quizId}`);
+      if (!detailEl) return;
+
+      if (detailEl.classList.contains('hidden')) {
+        // Загружаем детали
+        button.textContent = 'Жүктелуде…';
+        try {
+          const data = await apiGet(`/api/progress/quiz/${quizId}`);
+          const quiz = data.quiz;
+          if (quiz && quiz.answers) {
+            detailEl.innerHTML = quiz.answers.map((item, i) => `
+              <div class="quiz-answer-detail ${item.correct ? 'correct' : 'incorrect'}">
+                <strong>${i + 1}. ${UiKit.escapeHtml(item.question)}</strong>
+                <div class="answer-row">
+                  <span class="${item.correct ? 'correct-label' : 'selected-label'}">
+                    Сіздің жауабыңыз: ${UiKit.escapeHtml(item.options[item.selected] || '—')}
+                  </span>
+                  ${!item.correct ? `<span class="correct-label">Дұрыс: ${UiKit.escapeHtml(item.options[item.correctIndex] || '—')}</span>` : ''}
+                </div>
+              </div>`).join('');
+            detailEl.classList.remove('hidden');
+            button.textContent = 'Жауаптарды жасыру ←';
+          }
+        } catch (err) {
+          detailEl.textContent = 'Жауаптарды жүктеу мүмкін болмады.';
+          button.textContent = 'Қайталап көру';
+        }
+      } else {
+        detailEl.classList.add('hidden');
+        button.textContent = 'Жауаптарды көру →';
+      }
+    });
   }
 
   if (answersEl) {
@@ -263,7 +458,9 @@
   }
 
   if (nextBtn) nextBtn.addEventListener('click', next);
+  if (prevBtn) prevBtn.addEventListener('click', prev);
   if (retryBtn) retryBtn.addEventListener('click', restart);
+  if (startBtn) startBtn.addEventListener('click', loadQuestions);
 
   if (resultBreakdownEl) resultBreakdownEl.addEventListener('click', async (event) => {
     const button = event.target.closest('[data-explain]');
@@ -360,8 +557,6 @@
     startBtn.disabled = dailyRemaining <= 0;
   }
 
-  if (startBtn) startBtn.addEventListener('click', loadQuestions);
-
   /* ---------------------------------------------------------- boot */
   (async function boot() {
     const session = await Shell.init('quiz');
@@ -374,13 +569,13 @@
 
     Shell.onRefresh = () => {
       if (finished || loading) return;
-      // тек батырма жазуын жаңартамыз, сұрақты қайта салмаймыз
       const label = nextBtn && nextBtn.querySelector('span');
       if (label && selected !== null) {
         label.textContent = index === questions.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
       }
+      if (prevBtn) prevBtn.disabled = index === 0;
     };
 
-    // Алдымен пән мен тақырып таңдалады.
+    renderHistory();
   })();
 })();
