@@ -75,7 +75,13 @@
   const preset = new URLSearchParams(location.search);
   const presetTopic = String(preset.get('topic') || '').trim();
   const presetGrade = Number(preset.get('grade'));
-  let currentQuizId = String(preset.get('id') || '').trim(); // ID через ?id= — режим просмотра/возобновления
+
+  // Parse quiz ID from URL: supports both /quiz?id=<uuid> and /quiz/<uuid>
+  let currentQuizId = String(preset.get('id') || '').trim();
+  if (!currentQuizId) {
+    const pathMatch = location.pathname.match(/^\/quiz\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
+    if (pathMatch) currentQuizId = pathMatch[1];
+  }
 
   function setMsg(text) {
     if (msgEl) msgEl.textContent = text || '';
@@ -721,7 +727,7 @@
 
     // Shareable link
     const savedEl = document.getElementById('resultSaved');
-    const url = `${location.origin}/quiz?id=${encodeURIComponent(currentQuizId)}`;
+    const url = `${location.origin}/quiz/${currentQuizId}`;
     const linkText = savedEl ? savedEl.querySelector('.result-link-text') : null;
     const copyBtn = savedEl ? savedEl.querySelector('.result-copy-btn') : null;
     if (savedEl) {

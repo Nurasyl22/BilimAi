@@ -644,8 +644,31 @@ async function handleApi(req, res, url) {
     const quizId = parts ? parts[1] : null;
     if (!quizId) return sendError(res, 400, 'Invalid quiz ID');
 
+    // Check both completed quizzes and current in-progress quiz
     const allQuizzes = db2.progress[userId]?.quizzes || [];
-    const quiz = allQuizzes.find((q) => q.id === quizId);
+    let quiz = allQuizzes.find((q) => q.id === quizId);
+
+    // If not in completed quizzes, check currentQuiz
+    if (!quiz) {
+      const progress = await getProgress(db2, userId);
+      const currentState = progress.currentQuiz;
+      if (currentState && currentState.id === quizId) {
+        quiz = {
+          id: currentState.id,
+          grade: currentState.grade,
+          subject: currentState.subject,
+          topic: currentState.topic,
+          questions: currentState.questions,
+          answers: currentState.answers,
+          score: currentState.score,
+          total: currentState.questions?.length || 0,
+          percent: currentState.questions?.length ? Math.round((currentState.score / currentState.questions.length) * 100) : 0,
+          date: currentState.startedAt,
+          isInProgress: true
+        };
+      }
+    }
+
     if (!quiz) return sendError(res, 404, 'Quiz not found');
 
     // Check if there is an in-progress session for this quiz

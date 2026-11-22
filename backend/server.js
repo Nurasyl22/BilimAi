@@ -14,6 +14,8 @@
  * Іске қосу: платформа `npm start` шақырады, PORT/DATABASE_URL ортадан келеді.
  */
 
+require('dotenv').config({ path: require('path').resolve(__dirname, '.env') });
+
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -43,10 +45,13 @@ const PUBLIC_URL = String(
 /** Сессиясыз ашылатын беттер. */
 const PAGE_FILES = new Map([
   ['/about', 'about.html'], ['/achievements', 'achievements.html'], ['/activities', 'activities.html'], ['/career', 'career.html'], ['/dashboard', 'dashboard.html'], ['/index', 'index.html'],
-  ['/login', 'login.html'], ['/notes', 'notes.html'], ['/profile', 'profile.html'], ['/plan', 'plan.html'],
+  ['/game-history', 'game-history.html'], ['/login', 'login.html'], ['/notes', 'notes.html'], ['/profile', 'profile.html'], ['/plan', 'plan.html'],
   ['/progress', 'progress.html'], ['/quiz', 'quiz.html'], ['/register', 'register.html'],
   ['/tutor', 'tutor.html'], ['/explain', 'explain.html']
 ]);
+
+// UUID pattern for /quiz/<uuid> routes
+const UUID_REGEX = /^\/quiz\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 const PUBLIC_PAGES = new Set(['/login', '/register', '/index', '/activities', '/', '/login.html', '/register.html', '/index.html']);
 
 /** Кірген қолданушыны кіру бетінен қайда жібереміз. */
@@ -269,9 +274,18 @@ async function requestHandler(req, res) {
   const isLoggedIn = Boolean(session);
 
   const normalizedPath = pathname === '/' ? LANDING_PAGE : pathname;
-  const pagePath = PAGE_FILES.has(normalizedPath)
-    ? PAGE_FILES.get(normalizedPath)
-    : PAGE_FILES.get(normalizedPath.replace(/\.html$/, '')) || normalizedPath.slice(1);
+
+  // Handle /quiz/<uuid> routes - serve quiz.html for any UUID path
+  const uuidMatch = UUID_REGEX.exec(pathname);
+  const isQuizUuidRoute = Boolean(uuidMatch);
+  let pagePath;
+  if (isQuizUuidRoute) {
+    pagePath = 'quiz.html';
+  } else {
+    pagePath = PAGE_FILES.has(normalizedPath)
+      ? PAGE_FILES.get(normalizedPath)
+      : PAGE_FILES.get(normalizedPath.replace(/\.html$/, '')) || normalizedPath.slice(1);
+  }
 
   if (!isLoggedIn) {
     // сессиясыз: лендинг, кіру, тіркелу ашық; қалғаны — кіру экранына

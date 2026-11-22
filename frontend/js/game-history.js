@@ -131,7 +131,7 @@
       const score = Number(item.score) || 0;
       const total = Number(item.total) || 0;
       const hasQuizLink = item.quizId && item.type === 'quiz';
-      const quizUrl = hasQuizLink ? `/quiz?id=${encodeURIComponent(item.quizId)}` : '';
+      const quizUrl = hasQuizLink ? `/quiz/${encodeURIComponent(item.quizId)}` : '';
 
       return `
         <div class="history-item game-history-item">

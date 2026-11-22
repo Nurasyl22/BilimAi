@@ -83,7 +83,7 @@
               ? I18n.t('game.type.cards')
               : I18n.t('dashboard.row.game');
         const hasQuizLink = item.quizId && item.type === 'quiz';
-        const quizUrl = hasQuizLink ? `/quiz?id=${encodeURIComponent(item.quizId)}` : '';
+        const quizUrl = hasQuizLink ? `/quiz/${encodeURIComponent(item.quizId)}` : '';
         return `
           <div class="recent-row">
             <span class="dot" aria-hidden="true" style="background:${percent >= 80 ? 'var(--green)' : percent >= 50 ? 'var(--orange)' : 'var(--rose)'}"></span>
