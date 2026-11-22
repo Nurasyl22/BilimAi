@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "perplexity": {
+      "command": "npx",
+      "args": ["-y", "@perplexity-ai/mcp-server"],
+      "env": {
+        "PERPLEXITY_API_KEY": "YOUR_API_KEY_HERE"
+      }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"]
+    }
+  },
+  "_note": "1. Получите Perplexity API ключ на https://perplexity.ai/account/api/group\n2. Замените YOUR_API_KEY_HERE на настоящий ключ\n3. Playwright при первом запуске скачает браузер (может занять время)"
+}
