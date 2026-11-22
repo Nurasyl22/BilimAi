@@ -694,6 +694,7 @@ async function handleApi(req, res, url) {
     if (!Array.isArray(progress.gameHistory)) progress.gameHistory = [];
     const entry = {
       id: crypto.randomUUID(),
+      userId: found.user.id,
       type,
       title,
       score,

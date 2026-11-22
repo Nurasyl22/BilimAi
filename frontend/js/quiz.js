@@ -329,7 +329,8 @@
         if (progress && Array.isArray(progress.gameHistory)) {
           const latest = progress.gameHistory.find((g) => g.type === 'quiz' && g.total === total && Math.abs(g.score - score) < 0.01);
           if (!latest) {
-            API.saveGameHistory({ type: 'quiz', title: `${currentSubject} · ${currentTopic}`, score, total, result: `Баға: ${currentGrade}` }).catch(() => {});
+            const userId = Shell.user && Shell.user.id ? Shell.user.id : '';
+            API.saveGameHistory({ type: 'quiz', title: `${currentSubject} · ${currentTopic}`, score, total, result: `Баға: ${currentGrade}`, userId }).catch(() => {});
           }
         }
       })
