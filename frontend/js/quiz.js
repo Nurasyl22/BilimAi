@@ -107,27 +107,32 @@
     return data;
   }
 
-  /* ---------------------------------------------------- загрузить сохранённый тест */
-  async function loadSavedQuiz() {
+  /* ---------------------------------------------------- загрузить сохранённые тесты (все) */
+  async function loadAllSavedQuizzes() {
     try {
       const data = await apiGet('/api/quiz/current');
-      const cq = data.currentQuiz;
-      if (!cq) return null;
+      const list = Array.isArray(data.currentQuizzes) ? data.currentQuizzes : [];
 
-      // Проверяем, что тест актуальный (той же тақырып/пән)
-      if (currentGrade !== null && cq.grade !== currentGrade) return null;
-      if (currentSubject && cq.subject !== currentSubject) return null;
-      if (currentTopic && cq.topic !== currentTopic) return null;
+      // If we have a specific topic selected, find matching saved quiz
+      if (currentGrade !== null || currentSubject || currentTopic) {
+        return list.find((cq) => {
+          const gradeMatch = currentGrade === null || cq.grade === currentGrade;
+          const subjectMatch = !currentSubject || cq.subject === currentSubject;
+          const topicMatch = !currentTopic || cq.topic === currentTopic;
+          return gradeMatch && subjectMatch && topicMatch;
+        }) || null;
+      }
 
-      return cq;
+      // Otherwise return the first one (or null)
+      return list.length > 0 ? list[0] : null;
     } catch (err) {
-      console.warn('[quiz] сақталған тестті жүктеу сәтсіз:', err.message);
+      console.warn('[quiz] сақталған тесттерді жүктеу сәтсіз:', err.message);
       return null;
     }
   }
 
-  /* ---------------------------------------------------- сақтау */
-  async function saveQuizState() {
+  /* ---------------------------------------------------- сақтау (авто-сақтау әр жауап сайын) */
+  async function saveQuizState(quizId) {
     if (saving || finished || loading) return;
     if (!currentGrade || !currentSubject || !currentTopic) return;
     if (!questions.length) return;
@@ -142,7 +147,8 @@
         answers,
         index,
         score,
-        startedAt: (window.quizStartedAt || new Date().toISOString())
+        startedAt: (window.quizStartedAt || new Date().toISOString()),
+        quizId: quizId || currentQuizId
       });
     } catch (err) {
       console.warn('[quiz] күй сақтау сәтсіз:', err.message);
@@ -151,9 +157,9 @@
     }
   }
 
-  async function clearQuizState() {
+  async function clearQuizState(quizId) {
     try {
-      await apiPost('/api/quiz/save-state', { action: 'clear' });
+      await apiPost('/api/quiz/save-state', { action: 'clear', quizId: quizId || currentQuizId });
     } catch (err) {
       console.warn('[quiz] күй тазау сәтсіз:', err.message);
     }
@@ -174,7 +180,7 @@
     }
 
     // Барлық сақталған күйді тексеру
-    const saved = await loadSavedQuiz();
+    const saved = await loadAllSavedQuizzes();
 
     loading = true;
     finished = false;
@@ -334,7 +340,7 @@
           currentQuizId = res.entry.id;
           window.quizCurrentId = res.entry.id;
         }
-        clearQuizState(); // аяқталған тесттің күйін тазалау
+        clearQuizState(currentQuizId); // аяқталған тесттің күйін тазалау
         renderHistory();
         // Ойын тарихына да жазамыз
         const progress = Shell.progress;
@@ -370,8 +376,8 @@
     };
     if (isCorrect) score += 1;
 
-    // Күйді сақтау
-    saveQuizState();
+    // Күйді сақтау (auto-save on every answer)
+    saveQuizState(currentQuizId);
 
     if (index < questions.length - 1) {
       index += 1;
@@ -392,55 +398,78 @@
 
   function restart() {
     // қайта тапсыру = модельден жаңа сұрақтар алу
-    clearQuizState();
+    clearQuizState(currentQuizId);
     loadQuestions();
   }
 
-  /* ---------------------------------------------------- тарихты көрсету */
-  function renderHistory() {
+    /* ---------------------------------------------------- тарихты көрсету */
+  async function renderHistory() {
     if (!historyEl || !historyListEl) return;
     const progress = Shell.progress;
-    if (!progress || !Array.isArray(progress.quizzes)) {
+    if (!progress) {
       historyEl.classList.add('hidden');
       return;
     }
-    const quizzes = progress.quizzes.slice(0, 20); // соңғы 20
-    const currentQuizId = progress.currentQuiz?.id; // азияқтаған тест ID-сі
-    if (!quizzes.length) {
+
+    // Combine completed and in-progress quizzes
+    const completed = Array.isArray(progress.quizzes) ? progress.quizzes.slice(0, 20) : [];
+    let allQuizzes = [...completed];
+
+    // Fetch in-progress from API
+    try {
+      const data = await apiGet('/api/quiz/current');
+      const inProgress = Array.isArray(data.currentQuizzes) ? data.currentQuizzes : [];
+      for (const qp of inProgress) {
+        if (!allQuizzes.some((q) => q.id === qp.id)) {
+          allQuizzes.push({
+            ...qp,
+            score: qp.score || 0,
+            total: qp.questions?.length || 0,
+            date: qp.startedAt || new Date().toISOString(),
+            percent: qp.questions?.length ? Math.round(((qp.score || 0) / qp.questions.length) * 100) : 0
+          });
+        }
+      }
+      window._inProgressIds = new Set(inProgress.map((q) => q.id));
+    } catch (err) {
+      console.warn('[quiz] прогресті жүктеу сәтсіз:', err.message);
+    }
+
+    allQuizzes.sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+    if (!allQuizzes.length) {
       historyEl.classList.add('hidden');
       return;
     }
     historyEl.classList.remove('hidden');
-    historyListEl.innerHTML = quizzes.map((quiz) => {
+    historyListEl.innerHTML = allQuizzes.map((quiz) => {
       const date = new Date(quiz.date);
       const dateLabel = Number.isNaN(date.getTime()) ? 'Күні белгісіз' : date.toLocaleDateString();
       const percent = quiz.total ? Math.round((quiz.score / quiz.total) * 100) : 0;
-      const gradeLabel = quiz.grade ? `${quiz.grade}-сынып` : '';
+      const gradeLabel = quiz.grade ? quiz.grade + '-сынып' : '';
       const subjectLabel = quiz.subject || '';
       const topicLabel = quiz.topic || '';
-      const isInProgress = quiz.id === currentQuizId;
-      const quizUrl = `/quiz/${quiz.id}`;
-      return `
-        <article class="quiz-history-item" data-quiz-id="${quiz.id}">
-          <div class="quiz-history-head">
-            <span class="quiz-history-date">${dateLabel}</span>
-            <span class="quiz-history-score">${percent}% (${quiz.score}/${quiz.total})</span>
-          </div>
-          <div class="quiz-history-meta">
-            <span>${gradeLabel}</span>
-            <span>${subjectLabel}</span>
-            <span>${topicLabel}</span>
-          </div>
-          <div class="quiz-history-actions">
-            ${isInProgress ? `<button class="btn quiz-history-continue" type="button" data-quiz-id="${quiz.id}" data-grade="${quiz.grade || ''}" data-subject="${UiKit.escapeHtml(subjectLabel)}" data-topic="${UiKit.escapeHtml(topicLabel)}">Жалғастыру →</button>` : `<a class="btn quiz-history-link" href="${quizUrl}" target="_blank">Сілтеме</a>`}
-            <button class="btn quiz-history-open" type="button" data-quiz-id="${quiz.id}">Жауаптарды көру</button>
-          </div>
-          <div class="quiz-history-detail hidden" id="quizDetail-${quiz.id}"></div>
-        </article>`;
+      const isRunning = window._inProgressIds?.has(quiz.id) || false;
+      const quizUrl = '/quiz/' + quiz.id;
+      return '<article class="quiz-history-item" data-quiz-id="' + quiz.id + '">'
+        + '<div class="quiz-history-head">'
+        + '<span class="quiz-history-date">' + dateLabel + '</span>'
+        + '<span class="quiz-history-score">' + percent + '% (' + quiz.score + '/' + quiz.total + ')</span>'
+        + '</div>'
+        + '<div class="quiz-history-meta">'
+        + '<span>' + gradeLabel + '</span>'
+        + '<span>' + subjectLabel + '</span>'
+        + '<span>' + topicLabel + '</span>'
+        + '</div>'
+        + '<div class="quiz-history-actions">'
+        + (isRunning ? '<button class="btn quiz-history-continue" type="button" data-quiz-id="' + quiz.id + '" data-grade="' + (quiz.grade || '') + '" data-subject="' + UiKit.escapeHtml(subjectLabel) + '" data-topic="' + UiKit.escapeHtml(topicLabel) + '">Жалғастыру →</button>' : '<a class="btn quiz-history-link" href="' + quizUrl + '" target="_blank">Сілтеме</a>')
+        + '<button class="btn quiz-history-open" type="button" data-quiz-id="' + quiz.id + '">Жауаптарды көру</button>'
+        + '</div>'
+        + '<div class="quiz-history-detail hidden" id="quizDetail-' + quiz.id + '"></div>'
+        + '</article>';
     }).join('');
   }
-
-  /* ---------------------------------------------------- тарихтан жалғастыру / жауаптарды көру */
+/* ---------------------------------------------------- тарихтан жалғастыру / жауаптарды көру */
   if (historyListEl) {
     historyListEl.addEventListener('click', async (event) => {
       const continueBtn = event.target.closest('.quiz-history-continue');
@@ -776,6 +805,8 @@
         label.textContent = index === questions.length - 1 ? I18n.t('quiz.finish') : I18n.t('quiz.next');
       }
       if (prevBtn) prevBtn.disabled = index === 0;
+      // Re-render history to update continue/view buttons
+      renderHistory().catch(() => {});
     };
 
     // Попробуем загрузить по ID из URL
@@ -783,6 +814,9 @@
       const loaded = await loadQuizById(currentQuizId);
       if (loaded) return; // режим просмотра/возобновления активен
     }
+
+    // Если есть сохранённые тесты, показываем их в истории сразу
+    await renderHistory();
 
     // Обычный поток: пресет или выбор
     if (presetTopic && topicsWrapEl && startBtn) {
@@ -794,7 +828,5 @@
       if (topicsEl) topicsEl.innerHTML = `<p class="note-value">${UiKit.escapeHtml(presetTopic)}</p>`;
       startBtn.disabled = dailyRemaining <= 0;
     }
-
-    renderHistory();
   })();
 })();

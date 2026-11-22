@@ -639,45 +639,41 @@ async function handleApi(req, res, url) {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
     const userId = found.user.id;
-    const db2 = loadDb();
     const parts = pathname.match(/^\/api\/progress\/quiz\/([0-9a-f-]{36})$/i);
     const quizId = parts ? parts[1] : null;
     if (!quizId) return sendError(res, 400, 'Invalid quiz ID');
 
-    // Check both completed quizzes and current in-progress quiz
-    const allQuizzes = db2.progress[userId]?.quizzes || [];
-    let quiz = allQuizzes.find((q) => q.id === quizId);
+    const progress = await getProgress(loadDb(), userId);
 
-    // If not in completed quizzes, check currentQuiz
-    if (!quiz) {
-      const progress = await getProgress(db2, userId);
-      const currentState = progress.currentQuiz;
-      if (currentState && currentState.id === quizId) {
-        quiz = {
-          id: currentState.id,
-          grade: currentState.grade,
-          subject: currentState.subject,
-          topic: currentState.topic,
-          questions: currentState.questions,
-          answers: currentState.answers,
-          score: currentState.score,
-          total: currentState.questions?.length || 0,
-          percent: currentState.questions?.length ? Math.round((currentState.score / currentState.questions.length) * 100) : 0,
-          date: currentState.startedAt,
-          isInProgress: true
-        };
+    // Check all in-progress quizzes (array)
+    const currentQuizzes = Array.isArray(progress.currentQuizzes) ? progress.currentQuizzes : [];
+    let inProgress = currentQuizzes.find((q) => q.id === quizId);
+
+    // If not in-progress, check completed quizzes
+    if (!inProgress) {
+      const allQuizzes = Array.isArray(progress.quizzes) ? progress.quizzes : [];
+      const completed = allQuizzes.find((q) => q.id === quizId);
+      if (completed) {
+        return sendJson(res, 200, { ok: true, quiz: completed, isInProgress: false });
       }
+      return sendError(res, 404, 'Quiz not found');
     }
 
-    if (!quiz) return sendError(res, 404, 'Quiz not found');
-
-    // Check if there is an in-progress session for this quiz
-    const progress = await getProgress(db2, userId);
-    const currentState = progress.currentQuiz;
-    const isInProgress = !!currentState && currentState.id === quizId;
-
-    // Allow access only if the quiz belongs to the user
-    return sendJson(res, 200, { ok: true, quiz, isInProgress, ...(isInProgress ? { currentState } : {}) });
+    // Return in-progress quiz with full state
+    const quiz = {
+      id: inProgress.id,
+      grade: inProgress.grade,
+      subject: inProgress.subject,
+      topic: inProgress.topic,
+      questions: inProgress.questions,
+      answers: inProgress.answers,
+      score: inProgress.score,
+      total: inProgress.questions?.length || 0,
+      percent: inProgress.questions?.length ? Math.round((inProgress.score / inProgress.questions.length) * 100) : 0,
+      date: inProgress.startedAt,
+      isInProgress: true
+    };
+    return sendJson(res, 200, { ok: true, quiz, isInProgress: true, currentState: inProgress });
   }
 
   /* ------------------------------------------------ notes counter */
@@ -805,16 +801,17 @@ async function handleApi(req, res, url) {
   }
 
   /* ------------------------------------------------ quiz in-progress state */
-  // GET /api/quiz/current — get current in-progress quiz state
+  // GET /api/quiz/current — get all in-progress quizzes
   if (pathname === '/api/quiz/current' && method === 'GET') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
     const db2 = loadDb();
     const progress = await getProgress(db2, found.user.id);
-    return sendJson(res, 200, { ok: true, currentQuiz: progress.currentQuiz || null });
+    const currentQuizzes = Array.isArray(progress.currentQuizzes) ? progress.currentQuizzes : [];
+    return sendJson(res, 200, { ok: true, currentQuizzes });
   }
 
-  // POST /api/quiz/save-state — save current quiz progress (in-progress)
+  // POST /api/quiz/save-state — save/update an in-progress quiz
   if (pathname === '/api/quiz/save-state' && method === 'POST') {
     const found = getSession(currentToken(req));
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
@@ -822,10 +819,17 @@ async function handleApi(req, res, url) {
     const db2 = loadDb();
     const progress = await getProgress(db2, found.user.id);
 
-    const { grade, subject, topic, questions, answers, index, score, startedAt, action } = body;
+    const { grade, subject, topic, questions, answers, index, score, startedAt, action, quizId } = body;
 
+    // Clear a specific quiz or all quizzes
     if (action === 'clear') {
-      progress.currentQuiz = null;
+      if (quizId) {
+        // Remove specific quiz from array
+        progress.currentQuizzes = (Array.isArray(progress.currentQuizzes) ? progress.currentQuizzes : [])
+          .filter((q) => q.id !== quizId);
+      } else {
+        progress.currentQuizzes = [];
+      }
       progress.lastUpdatedAt = new Date().toISOString();
       await saveDb();
       return sendJson(res, 200, { ok: true });
@@ -836,30 +840,74 @@ async function handleApi(req, res, url) {
     if (!topic || typeof topic !== 'string') return sendError(res, 400, 'Тақырып жарамсыз.');
     if (!Array.isArray(questions) || questions.length < 5) return sendError(res, 400, 'Сұрақтар жарамсыз.');
     if (!Array.isArray(answers)) return sendError(res, 400, 'Жауаптар жарамсыз.');
-    if (!Number.isInteger(index) || index < 0 || index >= questions.length) return sendError(res, 400, 'Сұрақ индексі жарамсыз.');
+    // Allow index === questions.length for completed quizzes
+    if (!Number.isInteger(index) || index < 0 || index > questions.length) return sendError(res, 400, 'Сұрақ индексі жарамсыз.');
     if (!Number.isInteger(score) || score < 0 || score > questions.length) return sendError(res, 400, 'Ұпай жарамсыз.');
 
-    progress.currentQuiz = {
-      id: crypto.randomUUID(),
-      grade,
-      subject,
-      topic,
-      questions: questions.map((q) => ({ q: q.q, options: q.options, correct: q.correct })),
-      answers: answers.map((a) => ({
-        selected: a.selected,
-        correct: a.correct,
-        correctIndex: a.correctIndex,
-        question: a.question,
-        options: a.options
-      })),
-      index,
-      score,
-      startedAt: startedAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
+    // Ensure currentQuizzes array exists
+    if (!Array.isArray(progress.currentQuizzes)) progress.currentQuizzes = [];
+
+    // Find existing quiz or create new one
+    let quiz = progress.currentQuizzes.find((q) => q.id === quizId);
+    if (!quiz) {
+      quiz = {
+        id: crypto.randomUUID(),
+        grade,
+        subject,
+        topic,
+        questions: [],
+        answers: [],
+        index: 0,
+        score: 0,
+        startedAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      progress.currentQuizzes.push(quiz);
+    }
+
+    // Update existing quiz with new state
+    quiz.grade = grade;
+    quiz.subject = subject;
+    quiz.topic = topic;
+    quiz.questions = questions.map((q) => ({ q: q.q, options: q.options, correct: q.correct }));
+    quiz.answers = answers.map((a) => ({
+      selected: a.selected,
+      correct: a.correct,
+      correctIndex: a.correctIndex,
+      question: a.question,
+      options: a.options
+    }));
+    quiz.index = index;
+    quiz.score = score;
+    if (startedAt) quiz.startedAt = startedAt;
+    quiz.updatedAt = new Date().toISOString();
+
+    // If quiz is completed (index >= questions.length), move to completed quizzes
+    if (index >= questions.length) {
+      const percent = Math.round((score / questions.length) * 100);
+      const completedEntry = {
+        id: quiz.id,
+        grade: quiz.grade,
+        subject: quiz.subject,
+        topic: quiz.topic,
+        score,
+        total: questions.length,
+        percent,
+        date: quiz.startedAt || new Date().toISOString(),
+        answers: quiz.answers || [],
+        mistakes: (quiz.answers || [])
+          .map((a, i) => ({ ...a, questionIndex: i }))
+          .filter((a) => !a.correct)
+          .slice(0, 5)
+      };
+      if (!Array.isArray(progress.quizzes)) progress.quizzes = [];
+      progress.quizzes.unshift(completedEntry);
+      progress.currentQuizzes = progress.currentQuizzes.filter((q) => q.id !== quiz.id);
+    }
+
     progress.lastUpdatedAt = new Date().toISOString();
     await saveDb();
-    return sendJson(res, 200, { ok: true, quizId: progress.currentQuiz.id });
+    return sendJson(res, 200, { ok: true, quizId: quiz.id });
   }
 
   // Helper: get recommended careers from totals (copied from frontend logic)
