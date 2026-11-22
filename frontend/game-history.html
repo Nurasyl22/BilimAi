@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="kk" class="auth-checking">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <title>BilimAI — Ойын тарихы</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="BilimAI"></aside>
+    <div class="scrim" id="scrim"></div>
+
+    <div class="main-area">
+      <header class="topbar" id="topbar"></header>
+
+      <main class="page">
+        <div class="page-intro">
+          <div>
+            <h1 data-i18n="nav.gameHistory">Ойын тарихы</h1>
+            <p data-i18n="topbar.gameHistory.sub">Барлық ойындарыңның нәтижелері</p>
+          </div>
+        </div>
+
+        <!-- Search and filters -->
+        <section class="card game-history-controls" aria-label="Іздеу және сүзу">
+          <div class="game-history-search">
+            <input type="search" id="gameSearch" placeholder="Ойын атауын іздеу..." aria-label="Ойын іздеу">
+          </div>
+          <div class="game-history-filters">
+            <select id="gameFilterType" aria-label="Түрі бойынша сүзу">
+              <option value="" data-i18n-option="game.type.all">Барлығы</option>
+              <option value="quiz" data-i18n-option="game.type.quiz">Тест</option>
+              <option value="match" data-i18n-option="game.type.match">Сәйкестендіру</option>
+              <option value="cards" data-i18n-option="game.type.cards">Карточкалар</option>
+            </select>
+            <select id="gameSortBy" aria-label="Реттеу">
+              <option value="date-desc" data-i18n-option="game.sort.dateDesc">Көне → жаңа</option>
+              <option value="date-asc" data-i18n-option="game.sort.dateAsc">Жаңа → көне</option>
+              <option value="score-desc" data-i18n-option="game.sort.scoreDesc">Ұпай бойынша ↓</option>
+              <option value="score-asc" data-i18n-option="game.sort.scoreAsc">Ұпай бойынша ↑</option>
+              <option value="percent-desc" data-i18n-option="game.sort.percentDesc">Пайыз бойынша ↓</option>
+              <option value="percent-asc" data-i18n-option="game.sort.percentAsc">Пайыз бойынша ↑</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Stats summary -->
+        <section class="progress-grid" aria-label="Статистика">
+          <article class="card stat-card">
+            <strong class="stat-value" id="gameTotalCount">0</strong>
+            <span class="stat-label" data-i18n="game.stat.total">Ойын саны</span>
+          </article>
+          <article class="card stat-card">
+            <strong class="stat-value" id="gameAvgPercent">0%</strong>
+            <span class="stat-label" data-i18n="game.stat.avgPercent">Орташа нәтиже</span>
+          </article>
+          <article class="card stat-card">
+            <strong class="stat-value" id="gameBestPercent">—</strong>
+            <span class="stat-label" data-i18n="game.stat.bestPercent">Ең жақсы нәтиже</span>
+          </article>
+          <article class="card stat-card">
+            <strong class="stat-value" id="gameLastPlayed">—</strong>
+            <span class="stat-label" data-i18n="game.stat.lastPlayed">Соңғы ойын</span>
+          </article>
+        </section>
+
+        <!-- Game history list -->
+        <section class="card" aria-labelledby="historyTitle">
+          <div class="card-title">
+            <h2 id="historyTitle" data-i18n="game.history.title">Ойын тарихы</h2>
+            <span class="badge" id="historyCount">0</span>
+          </div>
+          <div class="history-list" id="gameHistoryList"></div>
+        </section>
+
+      </main>
+
+      <footer class="footer" id="footer"></footer>
+    </div>
+  </div>
+
+  <script src="/js/i18n.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/game-history.js"></script>
+</body>
+</html>

@@ -664,6 +664,64 @@ async function handleApi(req, res, url) {
     return sendJson(res, 200, { ok: true, progress });
   }
 
+  /* ------------------------------------------------ game history */
+  // GET /api/game-history — list all game history entries
+  if (pathname === '/api/game-history' && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const db2 = loadDb();
+    const progress = await getProgress(db2, found.user.id);
+    const history = Array.isArray(progress.gameHistory) ? progress.gameHistory : [];
+    return sendJson(res, 200, { ok: true, history });
+  }
+
+  // POST /api/game-history — save a new game history entry
+  if (pathname === '/api/game-history' && method === 'POST') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const body = await readBody(req);
+    const type = String(body.type || '').trim().slice(0, 50);
+    const title = String(body.title || '').trim().slice(0, 120);
+    if (!type || !title) return sendError(res, 400, 'Ойын түрі мен атауы көрсетілуі тиіс.');
+    const score = Number(body.score);
+    const total = Number(body.total);
+    if (!Number.isFinite(score) || !Number.isFinite(total) || total <= 0 || score < 0 || score > total) {
+      return sendError(res, 400, 'Ұпай деректері жарамсыз.');
+    }
+    const percent = Math.round((score / total) * 100);
+    const db2 = loadDb();
+    const progress = await getProgress(db2, found.user.id);
+    if (!Array.isArray(progress.gameHistory)) progress.gameHistory = [];
+    const entry = {
+      id: crypto.randomUUID(),
+      type,
+      title,
+      score,
+      total,
+      percent,
+      result: body.result || '',
+      date: new Date().toISOString()
+    };
+    progress.gameHistory.unshift(entry);
+    progress.gameHistory = progress.gameHistory.slice(0, 50);
+    progress.lastUpdatedAt = entry.date;
+    await saveDb();
+    return sendJson(res, 201, { ok: true, history: progress.gameHistory, entry });
+  }
+
+  // GET /api/game-history/:id — get single game history entry
+  const gameHistoryMatch = pathname.match(/^\/api\/game-history\/([0-9a-f-]{36})$/i);
+  if (gameHistoryMatch && method === 'GET') {
+    const found = getSession(currentToken(req));
+    if (!found) return sendError(res, 401, NOT_SIGNED_IN);
+    const db2 = loadDb();
+    const progress = await getProgress(db2, found.user.id);
+    const history = Array.isArray(progress.gameHistory) ? progress.gameHistory : [];
+    const entry = history.find((item) => item.id === gameHistoryMatch[1]);
+    if (!entry) return sendError(res, 404, 'Ойын тарихы табылмады.');
+    return sendJson(res, 200, { ok: true, entry });
+  }
+
   /* ------------------------------------------------ career assessment */
   // GET /api/career — get saved assessment state + history
   if (pathname === '/api/career' && method === 'GET') {

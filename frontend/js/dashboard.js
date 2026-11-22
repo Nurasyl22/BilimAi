@@ -59,9 +59,44 @@
       .join('');
   }
 
+  function renderGames(progress) {
+    const list = $('gamesList');
+    if (!list) return;
+
+    const games = ((progress && progress.gameHistory) || []).slice(0, 5);
+
+    if (!games.length) {
+      list.innerHTML = `<p class="empty-state" data-i18n="dashboard.empty.games">${I18n.t(
+        'dashboard.empty.games'
+      )}</p>`;
+      return;
+    }
+
+    list.innerHTML = games
+      .map((item) => {
+        const percent = Number(item.percent) || 0;
+        const typeLabel = item.type === 'quiz'
+          ? I18n.t('game.type.quiz')
+          : item.type === 'match'
+            ? I18n.t('game.type.match')
+            : item.type === 'cards'
+              ? I18n.t('game.type.cards')
+              : I18n.t('dashboard.row.game');
+        return `
+          <div class="recent-row">
+            <span class="dot" aria-hidden="true" style="background:${percent >= 80 ? 'var(--green)' : percent >= 50 ? 'var(--orange)' : 'var(--rose)'}"></span>
+            <span>${UiKit.escapeHtml(typeLabel)} · ${UiKit.escapeHtml(item.title)}</span>
+            <time datetime="${UiKit.escapeHtml(item.date)}">${UiKit.escapeHtml(UiKit.formatDate(item.date, { short: true }))} · ${UiKit.escapeHtml(UiKit.formatTime(item.date))}</time>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
   function render(progress) {
     renderStats(progress);
     renderRecent(progress);
+    renderGames(progress);
     const goals = { dailyMinutes: 20, weeklyTests: 3, ...(progress && progress.goals || {}) };
     const quizzes = (progress && progress.quizzes) || [];
     const since = Date.now() - 7 * 24 * 60 * 60 * 1000;

@@ -35,6 +35,7 @@
       'nav.progress': 'Прогресс',
       'nav.achievements': 'Жетістіктер',
       'nav.activities': 'Ортақ тапсырма',
+      'nav.gameHistory': 'Ойын тарихы',
       'nav.plan': 'Күнделікті жоспар',
       'nav.section.account': 'Аккаунт',
       'nav.profile': 'Профиль',
@@ -64,6 +65,8 @@
       'topbar.plan.sub': 'Күніңді жоспарла, мақсатыңа жақында',
       'topbar.activities.title': 'Ортақ тапсырма',
       'topbar.activities.sub': 'Тапсырма жаса және бөліс',
+      'topbar.gameHistory.title': 'Ойын тарихы',
+      'topbar.gameHistory.sub': 'Барлық ойындарыңның нәтижелері',
 
       'footer.note': 'Оқуға арналған ақылды көмекші',
 
@@ -358,7 +361,28 @@
       'landing.faq.q7': 'Басқа бетке өтсем, фокус таймері жалғаса ма?',
       'landing.faq.a7': 'Иә. Басқа бетке ауысқанда таймер тоқтамайды, уақыт пен күйі сақталады.',
       'landing.faq.q8': 'Интерфейс қандай тілдерде қолжетімді?',
-      'landing.faq.a8': 'Қазақша, орысша және ағылшынша. Тілді жоғарғы мәзірден ауыстыруға болады.'
+      'landing.faq.a8': 'Қазақша, орысша және ағылшынша. Тілді жоғарғы мәзірден ауыстыруға болады.',
+
+      /* ойын тарихы */
+      'game.type.all': 'Барлығы',
+      'game.type.quiz': 'Тест',
+      'game.type.match': 'Сәйкестендіру',
+      'game.type.cards': 'Карточкалар',
+      'game.sort.dateDesc': 'Көне → жаңа',
+      'game.sort.dateAsc': 'Жаңа → көне',
+      'game.sort.scoreDesc': 'Ұпай бойынша ↓',
+      'game.sort.scoreAsc': 'Ұпай бойынша ↑',
+      'game.sort.percentDesc': 'Пайыз бойынша ↓',
+      'game.sort.percentAsc': 'Пайыз бойынша ↑',
+      'game.stat.total': 'Ойын саны',
+      'game.stat.avgPercent': 'Орташа нәтиже',
+      'game.stat.bestPercent': 'Ең жақсы нәтиже',
+      'game.stat.lastPlayed': 'Соңғы ойын',
+      'game.history.title': 'Ойын тарихы',
+      'game.history.empty': 'Әзірге бір де бір ойын ойналмаған.',
+      'dashboard.card.games': 'Соңғы ойындар',
+      'dashboard.empty.games': 'Әзірге ойын жоқ.',
+      'dashboard.row.game': 'Ойын'
     },
 
     /* ============================================================ RU */
@@ -695,7 +719,28 @@
       'landing.faq.q7': 'Таймер продолжит работать при переходе на другую страницу?',
       'landing.faq.a7': 'Да. Таймер не останавливается при переходе на другую страницу, а его время и состояние сохраняются.',
       'landing.faq.q8': 'На каких языках доступен интерфейс?',
-      'landing.faq.a8': 'На казахском, русском и английском. Язык можно сменить в верхнем меню.'
+      'landing.faq.a8': 'На казахском, русском и английском. Язык можно сменить в верхнем меню.',
+
+      /* история игр */
+      'game.type.all': 'Все',
+      'game.type.quiz': 'Тест',
+      'game.type.match': 'Сопоставление',
+      'game.type.cards': 'Карточки',
+      'game.sort.dateDesc': 'Старые → новые',
+      'game.sort.dateAsc': 'Новые → старые',
+      'game.sort.scoreDesc': 'По очкам ↓',
+      'game.sort.scoreAsc': 'По очкам ↑',
+      'game.sort.percentDesc': 'По процентам ↓',
+      'game.sort.percentAsc': 'По процентам ↑',
+      'game.stat.total': 'Всего игр',
+      'game.stat.avgPercent': 'Средний результат',
+      'game.stat.bestPercent': 'Лучший результат',
+      'game.stat.lastPlayed': 'Последняя игра',
+      'game.history.title': 'История игр',
+      'game.history.empty': 'Пока нет ни одной игры.',
+      'dashboard.card.games': 'Последние игры',
+      'dashboard.empty.games': 'Игр пока нет.',
+      'dashboard.row.game': 'Игра'
     },
 
     /* ============================================================ EN */
@@ -1032,7 +1077,28 @@
       'landing.faq.q7': 'Will the timer keep running when I switch pages?',
       'landing.faq.a7': 'Yes. It continues when you switch pages, and its time and state are saved.',
       'landing.faq.q8': 'Which interface languages are available?',
-      'landing.faq.a8': 'Kazakh, Russian and English. Change the language from the top menu.'
+      'landing.faq.a8': 'Kazakh, Russian and English. Change the language from the top menu.',
+
+      /* game history */
+      'game.type.all': 'All',
+      'game.type.quiz': 'Quiz',
+      'game.type.match': 'Matching',
+      'game.type.cards': 'Cards',
+      'game.sort.dateDesc': 'Oldest first',
+      'game.sort.dateAsc': 'Newest first',
+      'game.sort.scoreDesc': 'By score ↓',
+      'game.sort.scoreAsc': 'By score ↑',
+      'game.sort.percentDesc': 'By percent ↓',
+      'game.sort.percentAsc': 'By percent ↑',
+      'game.stat.total': 'Games played',
+      'game.stat.avgPercent': 'Average result',
+      'game.stat.bestPercent': 'Best result',
+      'game.stat.lastPlayed': 'Last played',
+      'game.history.title': 'Game History',
+      'game.history.empty': 'No games played yet.',
+      'dashboard.card.games': 'Recent games',
+      'dashboard.empty.games': 'No games yet.',
+      'dashboard.row.game': 'Game'
     }
   };
 

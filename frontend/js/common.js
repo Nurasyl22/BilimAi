@@ -67,7 +67,9 @@
     deleteActivityResult: (activityId, resultId) => request(`/api/activities/${encodeURIComponent(activityId)}/results/${encodeURIComponent(resultId)}`, { method: 'DELETE' }),
     deleteActivity: (id) => request(`/api/activities/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     submitActivity: (id, body) => request(`/api/activities/${encodeURIComponent(id)}`, { method: 'POST', body }),
-    myActivities: () => request('/api/activities/mine')
+    myActivities: () => request('/api/activities/mine'),
+    gameHistory: () => request('/api/game-history'),
+    saveGameHistory: (body) => request('/api/game-history', { method: 'POST', body })
   };
 
   /* --------------------------------------------------------- көмекші */
@@ -181,7 +183,8 @@
     { key: 'plan', href: '/plan', icon: 'clock', label: 'nav.plan' },
     { key: 'progress', href: '/progress', icon: 'chart', label: 'nav.progress' },
     { key: 'achievements', href: '/achievements', icon: 'star', label: 'nav.achievements' },
-    { key: 'activities', href: '/activities', icon: 'send', label: 'nav.activities' }
+    { key: 'activities', href: '/activities', icon: 'send', label: 'nav.activities' },
+    { key: 'gameHistory', href: '/game-history', icon: 'star', label: 'nav.gameHistory' }
   ];
 
   const Shell = {

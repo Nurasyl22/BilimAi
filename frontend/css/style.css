@@ -3425,3 +3425,50 @@ select option { background: #fff; color: var(--ink); }
 .career-answer:has(input[type="radio"]:checked) { color:#1d4ed8; background:#eff6ff; border-color:#7da6ff; box-shadow:0 5px 15px #2563eb12; }
 .career-answer:has(input[type="radio"]:checked) .career-answer-number { color:#fff; background:#2563eb; }
 .career-answer:focus-within { outline:2px solid #7da6ff; outline-offset:2px; }
+
+/* ------------------------------------------------------ Ойын тарихы */
+.game-history-controls {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.game-history-search input {
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 11px;
+  font-size: 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.game-history-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.game-history-filters select {
+  flex: 1;
+  min-width: 140px;
+  max-width: 220px;
+  height: 38px;
+  padding: 7px 10px;
+  font-size: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.game-history-item .progress-bar { margin-top: 5px; }
+.game-history-item { transition: background 0.15s ease; }
+.game-history-item:hover { background: #fafcff; }
+
+@media(max-width: 600px) {
+  .game-history-controls { padding: 12px; }
+  .game-history-filters { flex-direction: column; }
+  .game-history-filters select { max-width: none; }
+}

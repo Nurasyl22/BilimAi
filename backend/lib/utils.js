@@ -92,6 +92,7 @@ function baseProgress() {
     subjects: {},
     goals: { dailyMinutes: 20, weeklyTests: 3 },
     mistakes: [],
+    gameHistory: [], // { id, type, title, score, total, percent, date, result }
     lastUpdatedAt: new Date().toISOString(),
     currentQuiz: null // { grade, subject, topic, questions, answers, index, score, startedAt }
   };
