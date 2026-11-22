@@ -405,6 +405,7 @@
       return;
     }
     const quizzes = progress.quizzes.slice(0, 20); // соңғы 20
+    const currentQuizId = progress.currentQuiz?.id; // азияқтаған тест ID-сі
     if (!quizzes.length) {
       historyEl.classList.add('hidden');
       return;
@@ -417,6 +418,8 @@
       const gradeLabel = quiz.grade ? `${quiz.grade}-сынып` : '';
       const subjectLabel = quiz.subject || '';
       const topicLabel = quiz.topic || '';
+      const isInProgress = quiz.id === currentQuizId;
+      const quizUrl = `/quiz/${quiz.id}`;
       return `
         <article class="quiz-history-item" data-quiz-id="${quiz.id}">
           <div class="quiz-history-head">
@@ -429,7 +432,7 @@
             <span>${topicLabel}</span>
           </div>
           <div class="quiz-history-actions">
-            <button class="btn quiz-history-continue" type="button" data-quiz-id="${quiz.id}" data-grade="${quiz.grade || ''}" data-subject="${UiKit.escapeHtml(subjectLabel)}" data-topic="${UiKit.escapeHtml(topicLabel)}">Жалғастыру →</button>
+            ${isInProgress ? `<button class="btn quiz-history-continue" type="button" data-quiz-id="${quiz.id}" data-grade="${quiz.grade || ''}" data-subject="${UiKit.escapeHtml(subjectLabel)}" data-topic="${UiKit.escapeHtml(topicLabel)}">Жалғастыру →</button>` : `<a class="btn quiz-history-link" href="${quizUrl}" target="_blank">Сілтеме</a>`}
             <button class="btn quiz-history-open" type="button" data-quiz-id="${quiz.id}">Жауаптарды көру</button>
           </div>
           <div class="quiz-history-detail hidden" id="quizDetail-${quiz.id}"></div>
