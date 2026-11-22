@@ -714,8 +714,36 @@ async function handleApi(req, res, url) {
     if (!found) return sendError(res, 401, NOT_SIGNED_IN);
     const db2 = loadDb();
     const progress = await getProgress(db2, found.user.id);
-    const history = Array.isArray(progress.gameHistory) ? progress.gameHistory : [];
-    return sendJson(res, 200, { ok: true, history });
+
+    // Sync any completed quizzes missing from gameHistory (migration for old data)
+    const quizzes = Array.isArray(progress.quizzes) ? progress.quizzes : [];
+    const gameHistory = Array.isArray(progress.gameHistory) ? progress.gameHistory : [];
+    const gameIds = new Set(gameHistory.map((g) => g.quizId).filter(Boolean));
+    let synced = false;
+    for (const q of quizzes) {
+      if (q.id && !gameIds.has(q.id)) {
+        gameHistory.unshift({
+          id: crypto.randomUUID(),
+          userId: found.user.id,
+          type: 'quiz',
+          title: `${q.subject || ''} · ${q.topic || ''}`,
+          score: q.score || 0,
+          total: q.total || 0,
+          percent: q.percent || 0,
+          result: q.grade ? `Баға: ${q.grade}` : '',
+          quizId: q.id,
+          date: q.date || new Date().toISOString()
+        });
+        synced = true;
+      }
+    }
+    if (synced) {
+      progress.gameHistory = gameHistory.slice(0, 50);
+      progress.lastUpdatedAt = new Date().toISOString();
+      await saveDb();
+    }
+
+    return sendJson(res, 200, { ok: true, history: progress.gameHistory });
   }
 
   // POST /api/game-history — save a new game history entry
